@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Financial Derivatives | Options &amp; FX Terminal</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+:root{
+  --bg:#EBEDEF;
+  --panel:#FFFFFF;
+  --panel-2:#F3F4F6;
+  --line:#D8DCE1;
+  --line-soft:#E4E7EB;
+  --txt:#17222E;
+  --muted:#5B6B7C;
+  --dim:#8494A5;
+  --pos:#0B9E5F;
+  --neg:#D93438;
+  --neu:#1673D1;
+  --amber:#B7791F;
+  --teal:#0E8A80;
+  --crit:#8E0F1A;
+  --r1:#14A05C;
+  --r2:#C9A61B;
+  --r3:#E8850F;
+  --r4:#D93438;
+  --r5:#8E0F1A;
+  --mono:"IBM Plex Mono",ui-monospace,Consolas,"Roboto Mono",monospace;
+  --sans:"IBM Plex Sans","Candara","Trebuchet MS",Tahoma,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--txt);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{padding:0 0 60px}
+.wrap{max-width:1560px;margin:0 auto;padding:0 18px}
+
+/* ---------- top bar + tabs ---------- */
+.topbar{border-bottom:1px solid var(--line);background:linear-gradient(180deg,#FCFCFD,#EDEFF1);position:sticky;top:0;z-index:40}
+.topbar .wrap{display:flex;align-items:center;gap:18px;height:58px}
+.brand{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
+.brand b{font-size:14px;letter-spacing:.12em;text-transform:uppercase}
+.brand span{color:var(--amber);font-family:var(--mono);font-size:10px;letter-spacing:.16em}
+.tabs{display:flex;gap:2px;overflow-x:auto}
+.tab-btn{background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;padding:19px 12px 17px;cursor:pointer;white-space:nowrap;transition:.18s}
+.tab-btn:hover{color:var(--txt)}
+.tab-btn.on{color:var(--amber);border-bottom-color:var(--amber)}
+.tab-btn:focus-visible{outline:2px solid var(--neu);outline-offset:-2px}
+.ticker{margin-left:auto;display:flex;gap:20px;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.ticker div b{display:block;color:var(--txt);font-size:13px;font-weight:600;margin-top:2px}
+@media(max-width:1100px){.ticker{display:none}}
+.tabview{display:none}
+.tabview.on{display:block;animation:tfade .22s ease}
+@keyframes tfade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---------- shared ---------- */
+.sec{margin-top:24px}
+.sec-h{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.sec-h h2{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.sec-h h2::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--amber);flex:none}
+.sec-h .rule{flex:1;height:1px;background:var(--line-soft)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.grid-top{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px}
+@media(max-width:1080px){.grid-top{grid-template-columns:1fr}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);grid-auto-rows:1fr;gap:1px;background:var(--line-soft);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:color-mix(in srgb,var(--ac,#8494A5) 5%,#FFFFFF);padding:16px 18px;display:flex;flex-direction:column;justify-content:center;position:relative}
+.stat::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:var(--ac,transparent)}
+.stats .stat:nth-child(1){--ac:var(--neu)}
+.stats .stat:nth-child(2){--ac:#7A4FD1}
+.stats .stat:nth-child(3){--ac:var(--amber)}
+.stats .stat:nth-child(4){--ac:var(--teal)}
+.stats .stat:nth-child(5){--ac:var(--neg)}
+.stats .stat:nth-child(6){--ac:#5B6B7C}
+.cash-grid .stat:nth-child(4n+1){--ac:var(--neu)}
+.cash-grid .stat:nth-child(4n+2){--ac:var(--teal)}
+.cash-grid .stat:nth-child(4n+3){--ac:var(--amber)}
+.cash-grid .stat:nth-child(4n+4){--ac:#7A4FD1}
+.stat .k{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:5px}
+.stat .v{font-family:var(--mono);font-size:23px;font-weight:600;margin-top:7px;letter-spacing:-.02em;transition:color .3s}
+.stat .s{font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:3px}
+.ctrl{padding:16px}
+.ctrl h3{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:7px}
+.ctrl h3::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--neu);flex:none}
+.slider-row{margin-bottom:14px}
+.slider-row .lab{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px;align-items:center}
+.slider-row .lab b{font-family:var(--mono);color:var(--amber);font-size:13px;font-weight:600}
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;background:var(--line);border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--txt);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--amber);cursor:pointer;transition:transform .15s}
+input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.25)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:var(--txt);border:2px solid var(--amber);cursor:pointer}
+input[type=range]:focus-visible{box-shadow:0 0 0 2px var(--neu)}
+.num{width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:5px;color:var(--txt);font-family:var(--mono);font-size:12px;padding:6px 8px}
+.num:focus{outline:2px solid var(--neu)}
+.btn-row{display:flex;gap:8px;margin-top:4px}
+.btn{flex:1;background:var(--panel-2);border:1px solid var(--line);color:var(--muted);font-family:var(--mono);font-size:10px;letter-spacing:.1em;padding:7px;border-radius:5px;cursor:pointer;transition:.18s}
+.btn:hover{border-color:var(--amber);color:var(--amber)}
+.btn:focus-visible{outline:2px solid var(--neu);outline-offset:1px}
+select.num{cursor:pointer}
+.i{display:inline-flex;align-items:center;justify-content:center;width:11px;height:11px;border-radius:50%;border:1px solid var(--dim);color:var(--dim);font-size:7.5px;font-family:var(--mono);cursor:help;position:relative;flex:none;transition:.18s}
+.i:hover{border-color:var(--amber);color:var(--amber)}
+.i::after{content:attr(data-tip);position:absolute;bottom:150%;left:50%;transform:translateX(-50%) translateY(4px);
+  background:#FFFFFF;border:1px solid var(--amber);color:var(--txt);font-family:var(--sans);font-size:11px;
+  line-height:1.55;letter-spacing:0;width:250px;padding:9px 11px;border-radius:6px;text-align:left;
+  opacity:0;pointer-events:none;transition:.18s;z-index:60;box-shadow:0 12px 26px -10px rgba(23,34,46,.35);font-weight:400}
+.i:hover::after{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---------- explorer cards ---------- */
+.strike-block{margin-top:18px}
+.strike-h{display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.strike-h .tag{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--txt);background:var(--panel);border:1px solid var(--line);padding:4px 10px;border-radius:4px}
+.strike-h .mny{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--muted)}
+.strike-h .rule{flex:1;height:1px;background:var(--line-soft)}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:1240px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){.cards{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;transition:transform .22s cubic-bezier(.22,.61,.36,1),box-shadow .22s,border-color .22s;position:relative;overflow:hidden;cursor:pointer}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--edge,var(--line));transition:background .3s}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 30px -14px rgba(23,34,46,.28);border-color:#B7C4D2}
+.card:focus-visible{outline:2px solid var(--neu);outline-offset:2px}
+.card-h{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.card-h .nm{font-size:13px;font-weight:600}
+.card-h .sub{font-family:var(--mono);font-size:9.5px;color:var(--dim);letter-spacing:.1em;margin-top:3px}
+.badge{font-family:var(--mono);font-size:9px;letter-spacing:.12em;padding:3px 7px;border-radius:3px;border:1px solid;white-space:nowrap;transition:.3s}
+.b-itm{color:var(--pos);border-color:rgba(11,158,95,.4);background:rgba(11,158,95,.08)}
+.b-atm{color:var(--neu);border-color:rgba(22,115,209,.4);background:rgba(22,115,209,.08)}
+.b-otm{color:var(--muted);border-color:var(--line);background:rgba(91,107,124,.06)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.kv .cell{background:var(--panel-2);border:1px solid var(--line-soft);border-radius:6px;padding:7px 8px}
+.kv .cell .k{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:4px}
+.kv .cell .v{font-family:var(--mono);font-size:15px;font-weight:600;margin-top:3px;transition:color .3s}
+.mid{display:flex;gap:12px;align-items:center;margin-top:12px}
+.ring{position:relative;width:74px;height:74px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .val b{font-family:var(--mono);font-size:15px;font-weight:600}
+.ring .val i{font-style:normal;font-size:7.5px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase}
+.ring circle{transition:stroke-dashoffset .5s cubic-bezier(.22,.61,.36,1),stroke .3s}
+.risk{flex:1;min-width:0}
+.risk .k{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);display:flex;align-items:center;gap:4px}
+.risk .lvl{font-family:var(--mono);font-size:13px;font-weight:600;margin:4px 0 7px;transition:color .3s}
+.risk .track{height:5px;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:3px;overflow:hidden}
+.risk .fill{height:100%;width:0;border-radius:3px;transition:width .5s cubic-bezier(.22,.61,.36,1),background .3s}
+.risk .sc{font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:5px}
+.greeks{margin-top:12px;border-top:1px solid var(--line-soft);padding-top:10px}
+.greeks .hd{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:8px;display:flex;align-items:center;gap:4px}
+.grow{display:grid;grid-template-columns:38px 1fr 52px;align-items:center;gap:7px;margin-bottom:5px}
+.grow .gk{font-family:var(--mono);font-size:9.5px;color:var(--muted)}
+.grow .gv{font-family:var(--mono);font-size:10px;text-align:right;transition:color .3s}
+.gbar{position:relative;height:4px;background:var(--panel-2);border-radius:2px;overflow:hidden}
+.gbar i{position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--line);z-index:2}
+.gbar b{position:absolute;top:0;bottom:0;border-radius:2px;transition:left .45s cubic-bezier(.22,.61,.36,1),width .45s cubic-bezier(.22,.61,.36,1),background .3s}
+.mini{margin-top:11px;border-top:1px solid var(--line-soft);padding-top:10px}
+.mini .hd{display:flex;justify-content:space-between;font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:5px}
+.mini .hd em{font-style:normal;font-family:var(--mono);color:var(--muted);letter-spacing:0}
+.mini svg{display:block;width:100%;height:auto}
+.edges{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--dim);margin-top:6px;gap:4px}
+.edges span b{color:var(--muted);font-weight:600}
+.an-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media(max-width:1080px){.an-grid{grid-template-columns:1fr}}
+.an{padding:16px}
+.an h4{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:6px}
+.an h4::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--teal);flex:none}
+.cbar{display:grid;grid-template-columns:56px 1fr 54px;align-items:center;gap:9px;margin-bottom:9px}
+.cbar .cl{font-family:var(--mono);font-size:10px;color:var(--muted)}
+.cbar .ct{height:9px;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:3px;overflow:hidden}
+.cbar .cf{height:100%;width:0;border-radius:2px;transition:width .6s cubic-bezier(.22,.61,.36,1),background .3s}
+.cbar .cv{font-family:var(--mono);font-size:10.5px;text-align:right}
+.heat{display:grid;grid-template-columns:70px repeat(4,1fr);gap:4px}
+.heat .hh{font-family:var(--mono);font-size:8.5px;color:var(--dim);text-align:center;letter-spacing:.06em;padding-bottom:2px}
+.heat .hr{font-family:var(--mono);font-size:10px;color:var(--muted);display:flex;align-items:center}
+.heat .hc{height:44px;border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);font-size:11px;font-weight:600;color:#0B1610;transition:background .4s;cursor:default}
+.heat .hc small{font-size:7.5px;opacity:.8;letter-spacing:.04em}
+.legend{display:flex;align-items:center;gap:6px;margin-top:12px;font-family:var(--mono);font-size:9px;color:var(--dim)}
+.legend .lg{flex:1;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--r1),var(--r2),var(--r3),var(--r4),var(--r5))}
+.gk-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:10.5px}
+.gk-table th{font-size:8.5px;letter-spacing:.1em;color:var(--dim);text-transform:uppercase;font-weight:500;text-align:right;padding:0 0 8px}
+.gk-table th:first-child{text-align:left}
+.gk-table td{padding:6px 0;border-top:1px solid var(--line-soft);text-align:right}
+.gk-table td:first-child{text-align:left;color:var(--muted)}
+
+/* ---------- collar module ---------- */
+.collar-grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(320px,1fr);gap:14px}
+@media(max-width:1150px){.collar-grid{grid-template-columns:1fr}}
+.chartbox{padding:14px}
+.chartbox svg{width:100%;height:auto;display:block;cursor:crosshair;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:8px}
+.panel.ctrl{background:color-mix(in srgb,var(--neu) 3%,#FFFFFF)}
+.chart-note{font-family:var(--mono);font-size:9.5px;color:var(--dim);margin-top:8px;line-height:1.7}
+.warnbar{margin-top:10px;border:1px solid var(--crit);background:rgba(142,15,26,.06);color:var(--crit);font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;padding:8px 12px;border-radius:6px;display:none}
+.warnbar.on{display:block}
+.dp{padding:16px}
+.dp .zone-chip{font-family:var(--mono);font-size:11px;letter-spacing:.12em;padding:6px 12px;border-radius:5px;border:1px solid;display:inline-block}
+.dp .action{font-size:14px;line-height:1.6;margin:12px 0 14px;font-weight:500}
+.dp-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dp-grid .cell{background:var(--panel-2);border:1px solid var(--line-soft);border-radius:6px;padding:8px 10px}
+.dp-grid .cell .k{font-size:9px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.dp-grid .cell .v{font-family:var(--mono);font-size:14px;font-weight:600;margin-top:3px}
+.inp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 18px;padding:16px}
+@media(max-width:1080px){.inp-grid{grid-template-columns:repeat(2,1fr)}}
+.inp-grid .full{grid-column:1/-1}
+.zc{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line-soft);padding:12px 16px;font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.zc .chip{padding:4px 10px;border-radius:4px;border:1px solid;font-weight:600;letter-spacing:.08em}
+.cash-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line-soft);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+@media(max-width:900px){.cash-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* ---------- decomposition ---------- */
+.views{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.vbtn{background:var(--panel-2);border:1px solid var(--line);color:var(--muted);font-family:var(--mono);font-size:10px;letter-spacing:.08em;padding:7px 12px;border-radius:5px;cursor:pointer;transition:.18s}
+.vbtn.on{border-color:var(--amber);color:var(--amber);background:rgba(183,121,31,.06)}
+.comp-toggles{display:flex;gap:14px;flex-wrap:wrap;font-family:var(--mono);font-size:10px;color:var(--muted);margin-bottom:10px}
+.comp-toggles label{display:flex;align-items:center;gap:5px;cursor:pointer}
+.comp-toggles .sw{width:10px;height:10px;border-radius:2px;display:inline-block}
+
+/* ---------- scenario + risk ---------- */
+.sc-table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:10.5px}
+.sc-table th{font-size:8.5px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase;font-weight:500;text-align:right;padding:8px 8px;border-bottom:1px solid var(--line)}
+.sc-table th:first-child,.sc-table td:first-child{text-align:left}
+.sc-table td{padding:8px;border-bottom:1px solid var(--line-soft);text-align:right;white-space:nowrap}
+.sc-table td.act{font-family:var(--sans);font-size:10.5px;color:var(--muted);white-space:normal;min-width:180px}
+.sc-table tr.cur td{background:rgba(183,121,31,.08);border-bottom-color:var(--amber)}
+.pill{font-size:9px;padding:2px 7px;border-radius:3px;border:1px solid;letter-spacing:.06em}
+.p-ex{color:var(--neg);border-color:rgba(217,52,56,.4);background:rgba(217,52,56,.06)}
+.p-no{color:var(--muted);border-color:var(--line);background:var(--panel-2)}
+.p-imp{color:var(--teal);border-color:rgba(14,138,128,.4);background:rgba(14,138,128,.06)}
+
+/* ---------- notes / warnings ---------- */
+.warn-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:1080px){.warn-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.warn-grid{grid-template-columns:1fr}}
+.warn{padding:15px;background:color-mix(in srgb,var(--neg) 3%,#FFFFFF);border:1px solid var(--line);border-radius:10px;border-top:2px solid var(--neg)}
+.warn h5{font-size:11.5px;margin-bottom:8px;display:flex;gap:7px;align-items:baseline}
+.warn h5 em{font-style:normal;font-family:var(--mono);color:var(--neg);font-size:10px}
+.warn p{font-size:11.5px;line-height:1.65;color:var(--muted)}
+.mgmt{padding:18px;border-left:3px solid var(--teal);background:color-mix(in srgb,var(--teal) 4%,#FFFFFF)}
+.mgmt p{font-size:13px;line-height:1.8;color:var(--txt)}
+.mgmt .tag{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--teal);font-family:var(--mono);display:block;margin-bottom:8px}
+
+/* ---------- modal ---------- */
+.modal{position:fixed;inset:0;background:rgba(23,34,46,.42);backdrop-filter:blur(3px);z-index:80;display:none;align-items:center;justify-content:center;padding:20px}
+.modal.on{display:flex;animation:fade .2s ease}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.mbox{background:var(--panel);border:1px solid var(--line);border-radius:12px;width:min(920px,100%);max-height:92vh;overflow:auto}
+.mhead{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line)}
+.mhead h3{font-size:15px}
+.mhead .x{background:none;border:1px solid var(--line);color:var(--muted);width:26px;height:26px;border-radius:5px;cursor:pointer;font-size:14px}
+.mhead .x:hover{border-color:var(--neg);color:var(--neg)}
+.mbody{padding:18px}
+.readout{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.readout div{background:var(--panel-2);border:1px solid var(--line-soft);border-radius:6px;padding:9px 11px}
+.readout .k{font-size:9px;letter-spacing:.1em;color:var(--dim);text-transform:uppercase}
+.readout .v{font-family:var(--mono);font-size:16px;font-weight:600;margin-top:4px}
+#bigsvg{width:100%;height:auto;display:block;cursor:crosshair;background:var(--panel-2);border:1px solid var(--line-soft);border-radius:8px}
+.foot{margin-top:26px;font-family:var(--mono);font-size:10px;color:var(--dim);line-height:1.9;border-top:1px solid var(--line-soft);padding-top:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="wrap">
+    <div class="brand"><b>Financial Derivatives</b><span>OPTIONS &amp; FX</span></div>
+    <div class="tabs" role="tablist">
+      <button class="tab-btn on" data-tab="t1">POSITION EXPLORER</button>
+      <button class="tab-btn" data-tab="t2">FX ZERO-COST COLLAR</button>
+      <button class="tab-btn" data-tab="t3">PAYOFF COMPARISON</button>
+      <button class="tab-btn" data-tab="t4">SCENARIO &amp; RISK</button>
+    </div>
+    <div class="ticker">
+      <div>EQ SPOT<b id="t-spot">50.00</b></div>
+      <div>FX SPOT<b id="t-fx">1.1200</b></div>
+      <div>RATE<b id="t-rate">19.00%</b></div>
+      <div>SESSION<b id="t-date">-</b></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================= TAB 1 -->
+<div class="tabview on" id="t1">
+<div class="wrap">
+  <div class="sec">
+    <div class="sec-h"><h2>Market Overview</h2><div class="rule"></div></div>
+    <div class="grid-top">
+      <div class="stats">
+        <div class="stat"><div class="k">Spot (S) <span class="i" data-tip="The current traded price of the underlying asset. Every moneyness, payoff and probability figure on this screen is measured against it.">i</span></div>
+          <div class="v" id="ov-spot">50.00</div><div class="s" id="ov-spot-s">underlying</div></div>
+        <div class="stat"><div class="k">Strikes (K)</div><div class="v" id="ov-k">45 / 50 / 55</div><div class="s">centre &plusmn; 5.00</div></div>
+        <div class="stat"><div class="k">Moneyness <span class="i" data-tip="ITM: exercise now has positive value. ATM: spot equals strike within a 0.5% band. OTM: exercise now is worthless. Calls are ITM when S is above K, puts when S is below K.">i</span></div>
+          <div class="v" id="ov-mny" style="font-size:15px">-</div><div class="s">at centre strike</div></div>
+        <div class="stat"><div class="k">Volatility (&sigma;)</div><div class="v" id="ov-vol">25.0%</div><div class="s">annualised</div></div>
+        <div class="stat"><div class="k">Rate (r) <span class="i" data-tip="Risk free rate used to discount the strike. Default 19% reflects the CBE overnight deposit rate held at its 9 July 2026 MPC meeting. At Egyptian rate levels the effect on premiums is large, not marginal.">i</span></div>
+          <div class="v" id="ov-rate">19.00%</div><div class="s">CBE o/n deposit</div></div>
+        <div class="stat"><div class="k">Expiry</div><div class="v" id="ov-dte">90d</div><div class="s" id="ov-dte-s">T = 0.2466 yr</div></div>
+      </div>
+      <div class="panel ctrl">
+        <h3>Scenario Controls</h3>
+        <div class="slider-row"><div class="lab"><span>Spot price</span><b id="l-spot">50.00</b></div>
+          <input type="range" id="s-spot" min="20" max="80" step="0.25" value="50" aria-label="Spot price"></div>
+        <div class="slider-row"><div class="lab"><span>Volatility</span><b id="l-vol">25%</b></div>
+          <input type="range" id="s-vol" min="10" max="60" step="0.5" value="25" aria-label="Volatility"></div>
+        <div class="slider-row"><div class="lab"><span>Centre strike</span><b id="l-k">50</b></div>
+          <input type="range" id="s-k" min="40" max="60" step="1" value="50" aria-label="Centre strike"></div>
+        <div class="slider-row"><div class="lab"><span>Days to expiry</span><b id="l-dte">90</b></div>
+          <input type="range" id="s-dte" min="1" max="365" step="1" value="90" aria-label="Days to expiry"></div>
+        <div class="slider-row" style="margin-bottom:12px"><div class="lab"><span>Risk free rate</span><b id="l-rate">19.0%</b></div>
+          <input type="range" id="s-rate" min="0" max="30" step="0.25" value="19" aria-label="Risk free rate"></div>
+        <div class="btn-row">
+          <button class="btn" data-preset="base">RESET</button>
+          <button class="btn" data-preset="crash">SPOT 38</button>
+          <button class="btn" data-preset="rally">SPOT 62</button>
+          <button class="btn" data-preset="vol">VOL 55%</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-h"><h2>Positions &middot; 3 strikes &times; call/put &times; long/short</h2><div class="rule"></div>
+      <span style="font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.1em">CLICK A CARD FOR FULL PAYOFF</span></div>
+    <div id="blocks"></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-h"><h2>Comparative Analytics</h2><div class="rule"></div></div>
+    <div class="an-grid">
+      <div class="panel an"><h4>Premium by contract <span class="i" data-tip="Premium is the full market price of the option: intrinsic value plus time value. It is what the buyer pays and the seller receives up front.">i</span></h4><div id="cmp-prem"></div></div>
+      <div class="panel an"><h4>Intrinsic value <span class="i" data-tip="What the option is worth if exercised immediately. Call: max(S-K,0). Put: max(K-S,0).">i</span></h4><div id="cmp-intr"></div></div>
+      <div class="panel an"><h4>Exercise probability <span class="i" data-tip="Risk neutral chance the option finishes in the money, N(d2) for calls and N(-d2) for puts. A pricing probability, not a real world forecast.">i</span></h4><div id="cmp-prob"></div></div>
+    </div>
+    <div class="an-grid" style="margin-top:14px;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)">
+      <div class="panel an"><h4>Risk heatmap <span class="i" data-tip="Risk score blends the chance of loss with the shape of the loss. Buyers risk a known premium, sellers risk an open ended payout.">i</span></h4>
+        <div class="heat" id="heat"></div>
+        <div class="legend"><span>LOW</span><span class="lg"></span><span>EXTREME</span></div></div>
+      <div class="panel an"><h4>Greeks comparison <span class="i" data-tip="Long contract Greeks. A short position flips every sign: short options are negative gamma and negative vega, and they collect theta.">i</span></h4>
+        <div style="overflow-x:auto"><table class="gk-table" id="gk-tbl"></table></div></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ============================================================= TAB 2 -->
+<div class="tabview" id="t2">
+<div class="wrap">
+  <div class="sec">
+    <div class="sec-h"><h2>Importer FX Zero-Cost Collar and Budget Protection</h2><div class="rule"></div>
+      <span style="font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.1em" id="pair-note">QUOTE: USD PER 1 EUR &middot; HIGHER = WORSE FOR IMPORTER</span></div>
+
+    <div class="panel">
+      <div class="inp-grid">
+        <div class="full" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+          <div style="flex:0 0 130px"><div class="lab" style="font-size:11px;color:var(--muted);margin-bottom:6px">Currency pair (FC/DC)</div>
+            <input type="text" class="num" id="c-pair" value="EUR/USD" aria-label="Currency pair"></div>
+          <div style="flex:0 0 130px"><div class="lab" style="font-size:11px;color:var(--muted);margin-bottom:6px">Spot (type any level)</div>
+            <input type="number" class="num" id="c-spot-n" value="1.1200" step="0.0001" min="0.0001" aria-label="Spot rate"></div>
+          <div style="flex:0 0 110px"><div class="lab" style="font-size:11px;color:var(--muted);margin-bottom:6px">Day count</div>
+            <select class="num" id="c-dc"><option value="365">ACT/365</option><option value="360">ACT/360</option></select></div>
+          <button class="btn" id="c-rebase" style="flex:0 0 auto;padding:8px 16px">APPLY / REBASE RANGES</button>
+          <span style="font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.06em">PRESETS (INDICATIVE ONLY, REPLACE WITH LIVE DATA):</span>
+          <button class="btn cpre" data-p="EUR/USD|1.1200|3|2|8" style="flex:0 0 auto">EUR/USD</button>
+          <button class="btn cpre" data-p="USD/EGP|47.85|19|4.25|15" style="flex:0 0 auto">USD/EGP</button>
+          <button class="btn cpre" data-p="USD/JPY|150.00|0.75|4.25|10" style="flex:0 0 auto">USD/JPY</button>
+          <button class="btn cpre" data-p="GBP/USD|1.2700|4.25|4.5|9" style="flex:0 0 auto">GBP/USD</button>
+        </div>
+        <div class="slider-row"><div class="lab"><span>Maturity spot S<sub>T</sub> (forecast)</span><b id="cl-st">1.1200</b></div>
+          <input type="range" id="c-st" min="0.95" max="1.35" step="0.0025" value="1.12" aria-label="Forecast maturity spot"></div>
+        <div class="slider-row"><div class="lab"><span>Lower put strike K<sub>P</sub></span><b id="cl-kp">1.1000</b></div>
+          <input type="range" id="c-kp" min="1.00" max="1.25" step="0.0025" value="1.10" aria-label="Lower put strike"></div>
+        <div class="slider-row"><div class="lab"><span>Upper call strike K<sub>C</sub></span><b id="cl-kc">1.1400</b></div>
+          <input type="range" id="c-kc" min="1.02" max="1.32" step="0.0025" value="1.14" aria-label="Upper call strike"></div>
+        <div class="slider-row"><div class="lab"><span>Budget rate <span class="i" data-tip="A corporate planning threshold set in the budget process, not necessarily a market strike. If the budget rate sits below the cap KC, outcomes between the two breach budget even with the hedge in place.">i</span></span><b id="cl-b">1.1500</b></div>
+          <input type="range" id="c-b" min="1.00" max="1.32" step="0.0025" value="1.15" aria-label="Budget rate"></div>
+        <div class="slider-row"><div class="lab"><span>Time to maturity (days)</span><b id="cl-T">180</b></div>
+          <input type="range" id="c-T" min="7" max="730" step="1" value="180" aria-label="Days to maturity"></div>
+        <div class="slider-row"><div class="lab"><span>Domestic rate r<sub>d</sub></span><b id="cl-rd">3.00%</b></div>
+          <input type="range" id="c-rd" min="0" max="30" step="0.25" value="3" aria-label="Domestic interest rate"></div>
+        <div class="slider-row"><div class="lab"><span>Foreign rate r<sub>f</sub></span><b id="cl-rf">2.00%</b></div>
+          <input type="range" id="c-rf" min="0" max="30" step="0.25" value="2" aria-label="Foreign interest rate"></div>
+        <div class="slider-row"><div class="lab"><span>Implied volatility</span><b id="cl-v">8.0%</b></div>
+          <input type="range" id="c-v" min="1" max="30" step="0.25" value="8" aria-label="Implied volatility"></div>
+        <div><div class="lab" style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px"><span>Notional (FC units)</span></div>
+          <input type="number" class="num" id="c-n" value="1000000" min="1" step="10000" aria-label="Notional"></div>
+        <div><div class="lab" style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px"><span>Call premium (DC / 1 FC) <span class="i" data-tip="Auto-filled from the Garman-Kohlhagen model. Type a value to override with a quoted market premium; the field then stops tracking the model until you press RESET TO MODEL.">i</span></span></div>
+          <input type="number" class="num" id="c-cp" step="0.0001" aria-label="Call premium"></div>
+        <div><div class="lab" style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-bottom:6px"><span>Put premium (DC / 1 FC)</span></div>
+          <input type="number" class="num" id="c-pp" step="0.0001" aria-label="Put premium"></div>
+      </div>
+      <div class="zc">
+        <span>CALIBRATE BY ADJUSTING</span>
+        <select class="num" id="c-adj" style="width:110px"><option value="KP">LOWER K_P</option><option value="KC">UPPER K_C</option></select>
+        <button class="btn" id="c-cal" style="flex:none;padding:7px 16px">CALIBRATE ZERO COST</button>
+        <button class="btn" id="c-model" style="flex:none;padding:7px 16px">RESET TO MODEL PREMIUMS</button>
+        <span style="margin-left:auto">PAID <b id="zc-paid" style="color:var(--neg)">-</b> &nbsp; RECEIVED <b id="zc-recv" style="color:var(--pos)">-</b> &nbsp; NET <b id="zc-net">-</b> <span id="zc-conv" style="color:var(--dim)"></span></span>
+        <span class="chip" id="zc-chip">-</span>
+        <span id="zc-src" style="font-size:9px;color:var(--dim)">MODEL</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="collar-grid">
+      <div class="panel chartbox">
+        <svg id="collarsvg" viewBox="0 0 820 430" preserveAspectRatio="none" aria-label="Effective purchase rate chart"></svg>
+        <div class="chart-note">X: FX SPOT AT MATURITY &middot; Y: EFFECTIVE PURCHASE RATE (DC PER 1 FC) &middot; THIN DASH: UNHEDGED y = S<sub>T</sub> &middot; BOLD: HEDGED = clamp(S<sub>T</sub>, K<sub>P</sub>, K<sub>C</sub>) &middot; RED SEGMENT: EFFECTIVE RATE ABOVE BUDGET</div>
+        <div class="warnbar" id="warn-b"></div>
+      </div>
+      <div class="panel dp">
+        <h3 style="font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Live Decision Panel &middot; at S<sub>T</sub></h3>
+        <span class="zone-chip" id="dp-zone">-</span>
+        <div class="action" id="dp-act">-</div>
+        <div class="dp-grid">
+          <div class="cell"><div class="k">Current spot</div><div class="v" id="dp-spot">-</div></div>
+          <div class="cell"><div class="k">Maturity spot S<sub>T</sub></div><div class="v" id="dp-st">-</div></div>
+          <div class="cell"><div class="k">Lower strike K<sub>P</sub></div><div class="v" id="dp-kp">-</div></div>
+          <div class="cell"><div class="k">Upper strike K<sub>C</sub></div><div class="v" id="dp-kc">-</div></div>
+          <div class="cell"><div class="k">Budget rate</div><div class="v" id="dp-b">-</div></div>
+          <div class="cell"><div class="k">Exercise right</div><div class="v" id="dp-right" style="font-size:11px">-</div></div>
+          <div class="cell"><div class="k">Effective rate</div><div class="v" id="dp-eff" style="color:var(--amber)">-</div></div>
+          <div class="cell"><div class="k">Hedge status</div><div class="v" id="dp-hs" style="font-size:11px">-</div></div>
+          <div class="cell"><div class="k">Vs unhedged (DC)</div><div class="v" id="dp-sav">-</div></div>
+          <div class="cell"><div class="k">Budget variance (DC)</div><div class="v" id="dp-bv">-</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-h"><h2>Cash-Flow and Budget Analytics &middot; at S<sub>T</sub></h2><div class="rule"></div></div>
+    <div class="cash-grid">
+      <div class="stat"><div class="k">Unhedged cost <span class="i" data-tip="Notional multiplied by the maturity spot: the domestic cash the importer pays with no hedge.">i</span></div><div class="v" id="cf-u" style="font-size:17px">-</div><div class="s">Notional &times; S_T</div></div>
+      <div class="stat"><div class="k">Hedged cost</div><div class="v" id="cf-h" style="font-size:17px">-</div><div class="s">Notional &times; Effective rate</div></div>
+      <div class="stat"><div class="k">Hedge benefit <span class="i" data-tip="Unhedged cost minus hedged cost. Positive above the cap, zero inside the collar, negative below the floor where the written put forces purchase at KP.">i</span></div><div class="v" id="cf-ben" style="font-size:17px">-</div><div class="s">Unhedged - Hedged</div></div>
+      <div class="stat"><div class="k">Budgeted cost</div><div class="v" id="cf-bud" style="font-size:17px">-</div><div class="s">Notional &times; Budget rate</div></div>
+      <div class="stat"><div class="k">Budget variance <span class="i" data-tip="Budgeted cost minus hedged cost. Positive means under budget.">i</span></div><div class="v" id="cf-bv" style="font-size:17px">-</div><div class="s">Budgeted - Hedged</div></div>
+      <div class="stat"><div class="k">Max protected rate</div><div class="v" id="cf-kc" style="font-size:17px">-</div><div class="s">K_C, worst case</div></div>
+      <div class="stat"><div class="k">Min effective rate</div><div class="v" id="cf-kp" style="font-size:17px">-</div><div class="s">K_P, best case</div></div>
+      <div class="stat"><div class="k">Net premium (DC) <span class="i" data-tip="Call premium paid minus put premium received, times notional, settled upfront. Not included in the effective rate line; shown separately per treasury convention.">i</span></div><div class="v" id="cf-np" style="font-size:17px">-</div><div class="s" id="cf-np-s">upfront</div></div>
+      <div class="stat"><div class="k">Forward rate <span class="i" data-tip="Covered interest parity forward: F = S x e^((rd - rf) x T) using the selected day count. The market forward may differ by a cross-currency basis, which this model excludes.">i</span></div><div class="v" id="cf-fwd" style="font-size:17px">-</div><div class="s">F = S e^((rd-rf)T)</div></div>
+      <div class="stat"><div class="k">Forward points</div><div class="v" id="cf-fpts" style="font-size:17px">-</div><div class="s">(F - S) in pips</div></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-h"><h2>Structure Greeks &middot; net collar, long call + short put</h2><div class="rule"></div>
+      <span style="font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.1em">GARMAN-KOHLHAGEN, PER TOTAL NOTIONAL</span></div>
+    <div class="cash-grid" style="grid-template-columns:repeat(5,1fr)">
+      <div class="stat"><div class="k">Net delta <span class="i" data-tip="FC-equivalent position of the hedge. A net delta of 0.45 on 1,000,000 notional behaves like being long 450,000 units of the foreign currency. Both legs contribute positive delta for the importer.">i</span></div><div class="v" id="gx-d" style="font-size:17px">-</div><div class="s" id="gx-d-s">FC equivalent</div></div>
+      <div class="stat"><div class="k">Gamma</div><div class="v" id="gx-g" style="font-size:17px">-</div><div class="s">delta change per 1.00 spot</div></div>
+      <div class="stat"><div class="k">Vega / 1 vol pt <span class="i" data-tip="DC value change of the structure for a 1 percentage point rise in implied volatility. Sign depends on which leg dominates at current spot.">i</span></div><div class="v" id="gx-v" style="font-size:17px">-</div><div class="s">DC per +1% vol</div></div>
+      <div class="stat"><div class="k">Theta / day</div><div class="v" id="gx-t" style="font-size:17px">-</div><div class="s">DC per calendar day</div></div>
+      <div class="stat"><div class="k">Rho (domestic) / 1%</div><div class="v" id="gx-r" style="font-size:17px">-</div><div class="s">DC per +1% r_d</div></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-h"><h2>Executive Summary</h2><div class="rule"></div></div>
+    <div class="panel mgmt">
+      <span class="tag">Structure rationale</span>
+      <p>The collar protects the importer from exchange rates above the upper strike while allowing participation in favorable movements only down to the lower strike. Between the two strikes, the importer purchases at the prevailing spot rate. The lower strike finances the upper-strike protection by giving the bank or counterparty the right to sell the currency to the importer at the lower strike.</p>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ============================================================= TAB 3 -->
+<div class="tabview" id="t3">
+<div class="wrap">
+  <div class="sec">
+    <div class="sec-h"><h2>Payoff Comparison &middot; Collar Decomposition</h2><div class="rule"></div></div>
+    <div class="views">
+      <button class="vbtn on" data-view="eff">EFFECTIVE RATE VIEW</button>
+      <button class="vbtn" data-view="opt">OPTION PAYOFF VIEW</button>
+      <button class="vbtn" data-view="cost">TOTAL CASH-COST VIEW</button>
+      <button class="vbtn" data-view="var">BUDGET VARIANCE VIEW</button>
+    </div>
+    <div class="comp-toggles" id="comp-tg" style="display:none">
+      <label><input type="checkbox" id="tg-lc" checked><span class="sw" style="background:var(--teal)"></span>LONG CALL: max(S_T-K_C,0)-c</label>
+      <label><input type="checkbox" id="tg-sp" checked><span class="sw" style="background:var(--amber)"></span>SHORT PUT: p-max(K_P-S_T,0)</label>
+      <label><input type="checkbox" id="tg-cb" checked><span class="sw" style="background:#17222E"></span>COMBINED OPTIONS</label>
+      <label><input type="checkbox" id="tg-ex"><span class="sw" style="background:#8494A5"></span>IMPORT EXPOSURE: -(S_T-S_0)</label>
+      <label><input type="checkbox" id="tg-tt" checked><span class="sw" style="background:var(--neu)"></span>TOTAL HEDGED POSITION</label>
+    </div>
+    <div class="panel chartbox">
+      <svg id="decompsvg" viewBox="0 0 900 420" preserveAspectRatio="none" aria-label="Payoff decomposition chart"></svg>
+      <div class="chart-note" id="decomp-note"></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ============================================================= TAB 4 -->
+<div class="tabview" id="t4">
+<div class="wrap">
+  <div class="sec">
+    <div class="sec-h"><h2>Professional Risk Indicators &middot; model estimates</h2><div class="rule"></div></div>
+    <div class="cash-grid" style="grid-template-columns:repeat(4,1fr)">
+      <div class="stat"><div class="k">Worst-case eff. rate</div><div class="v" id="ri-worst">-</div><div class="s">capped at K_C</div></div>
+      <div class="stat"><div class="k">Best-case eff. rate</div><div class="v" id="ri-best">-</div><div class="s">floored at K_P</div></div>
+      <div class="stat"><div class="k">P(call exercise) <span class="i" data-tip="Risk neutral probability S_T ends above K_C, N(d2) at K_C under Garman-Kohlhagen. Model estimate, not a market-implied fixing.">i</span></div><div class="v" id="ri-pc">-</div><div class="s">S_T &gt; K_C</div></div>
+      <div class="stat"><div class="k">P(put exercise)</div><div class="v" id="ri-pp">-</div><div class="s">S_T &lt; K_P</div></div>
+      <div class="stat"><div class="k">Budget breach prob. <span class="i" data-tip="Probability the hedged effective rate exceeds the budget rate. Zero when the budget sits at or above the cap K_C; certain when the budget sits below the floor K_P.">i</span></div><div class="v" id="ri-bb">-</div><div class="s">Eff &gt; Budget</div></div>
+      <div class="stat"><div class="k">Expected eff. rate</div><div class="v" id="ri-ee">-</div><div class="s">E[clamp(S_T)]</div></div>
+      <div class="stat"><div class="k">VaR 95% unhedged <span class="i" data-tip="Excess domestic cost over the forward-expected cost at the 95th adverse percentile of the lognormal S_T distribution. Model estimate.">i</span></div><div class="v" id="ri-vu">-</div><div class="s">DC excess cost</div></div>
+      <div class="stat"><div class="k">VaR 95% hedged</div><div class="v" id="ri-vh">-</div><div class="s" id="ri-he">hedge effectiveness -</div></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-h"><h2>Scenario Table &middot; auto-generated from strikes</h2><div class="rule"></div>
+      <span style="font-family:var(--mono);font-size:9px;color:var(--dim);letter-spacing:.1em">HIGHLIGHT = NEAREST TO CURRENT S_T</span></div>
+    <div class="panel" style="padding:6px 14px;overflow-x:auto">
+      <table class="sc-table" id="sc-tbl"></table>
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-h"><h2>Risk Disclosures</h2><div class="rule"></div></div>
+    <div class="warn-grid">
+      <div class="warn"><h5><em>01</em>Written put is an obligation</h5><p>The put sold by the importer creates an obligation, not a right. If the counterparty exercises, the importer must buy at K_P regardless of where the market trades.</p></div>
+      <div class="warn"><h5><em>02</em>Foregone depreciation benefit</h5><p>Below K_P, the importer cannot benefit from further favorable currency depreciation. The lower strike is the level at which participation stops; it is not protection for the importer.</p></div>
+      <div class="warn"><h5><em>03</em>Zero cost only at inception</h5><p>The structure is zero cost only at inception and only if the premiums offset. Arbitrary strike pairs do not produce a zero-cost structure; calibration is required.</p></div>
+      <div class="warn"><h5><em>04</em>Mark-to-market on early termination</h5><p>Unwinding before maturity crystallises the prevailing mark-to-market, which may be positive or negative to the importer depending on spot, volatility, and rates at the time.</p></div>
+      <div class="warn"><h5><em>05</em>Counterparty and liquidity risk</h5><p>OTC structures carry counterparty credit risk and may be illiquid. Collateral, CSA terms, and bank credit lines affect the true economics.</p></div>
+      <div class="warn"><h5><em>06</em>Hedge mismatch</h5><p>Different notionals or maturity dates between the hedge and the underlying purchase create an imperfect hedge and residual FX exposure.</p></div>
+      <div class="warn"><h5><em>07</em>Exotic features are not vanilla</h5><p>Barrier, window, average-rate, or leveraged structures must not be treated as plain vanilla collars. Knock-outs can remove protection exactly when it is needed.</p></div>
+      <div class="warn"><h5><em>08</em>Budget rate is a planning figure</h5><p>The budget rate is a corporate planning threshold, not necessarily a market strike. If it sits below the cap K_C, budget breach remains possible even with the hedge in place.</p></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="wrap">
+  <div class="foot">
+    ENGINE: Tab 1 uses Black-Scholes-Merton (equity, no dividends). FX tabs use Garman-Kohlhagen: C = S&middot;e^(-r_f T)&middot;N(d1) - K&middot;e^(-r_d T)&middot;N(d2), with ACT/365 or ACT/360 day count applied to rate accrual (volatility time ACT/365). Any currency pair and scale supported: type spot and press APPLY / REBASE. Premiums quoted in DC per 1 FC, % of notional, and pips. Structure Greeks are net collar per total notional. Forward is covered interest parity, excluding cross-currency basis.<br>
+    RATE: Tab 1 default r = 19.00%, CBE overnight deposit rate held at the MPC meeting of 9 Jul 2026. Pair preset buttons carry indicative rates and volatilities only; replace with live market data before drawing conclusions.<br>
+    GAP FLAG: no volatility smile (single sigma across strikes; real zero-cost strikes are driven by the FX risk-reversal skew), no bid/offer or bank margin, no credit or funding valuation adjustments (XVA), no cross-currency basis, European exercise only, no NDF fixing logic, no mark-to-market of an existing position. VaR is parametric lognormal at 95%, not historical or Monte Carlo. Effective rate excludes the upfront net premium, reported separately.<br>
+    REFERENCE: Hull, Options, Futures and Other Derivatives: ch. 15 (BSM), ch. 17 (FX options, Garman-Kohlhagen), ch. 19 (Greeks). Indicative model analytics for planning and discussion, not trading or hedging advice.
+  </div>
+</div>
+
+<!-- MODAL (tab 1) -->
+<div class="modal" id="modal">
+  <div class="mbox">
+    <div class="mhead"><h3 id="m-title">Payoff</h3><button class="x" id="m-x" aria-label="Close">&times;</button></div>
+    <div class="mbody">
+      <div class="readout">
+        <div><div class="k">Break-even</div><div class="v" id="m-be">-</div></div>
+        <div><div class="k">Max profit</div><div class="v" id="m-mp" style="color:var(--pos)">-</div></div>
+        <div><div class="k">Max loss</div><div class="v" id="m-ml" style="color:var(--neg)">-</div></div>
+        <div><div class="k">P/L at cursor</div><div class="v" id="m-pl">-</div></div>
+      </div>
+      <svg id="bigsvg" viewBox="0 0 760 380" preserveAspectRatio="none"></svg>
+      <p style="font-size:11px;color:var(--muted);margin-top:10px;line-height:1.6" id="m-note"></p>
+    </div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================= shared math ================= */
+function ncdf(x){
+  var a1=0.254829592,a2=-0.284496736,a3=1.421413741,a4=-1.453152027,a5=1.061405429,p=0.3275911;
+  var s=x<0?-1:1; x=Math.abs(x)/Math.SQRT2;
+  var t=1/(1+p*x);
+  var y=1-(((((a5*t+a4)*t)+a3)*t+a2)*t+a1)*t*Math.exp(-x*x);
+  return 0.5*(1+s*y);
+}
+function npdf(x){return Math.exp(-0.5*x*x)/Math.sqrt(2*Math.PI);}
+var f2=function(x){return (Math.round(x*100)/100).toFixed(2);};
+var FXDP=4, PIP=0.0001, BASIS=365, PAIRF="EUR", PAIRD="USD";
+var f4=function(x){return x.toFixed(FXDP);};
+function money(v){var s=v<0?"-":"";v=Math.abs(v);return s+v.toLocaleString("en-US",{maximumFractionDigits:0});}
+
+/* ================= tabs ================= */
+var tabBtns=document.querySelectorAll(".tab-btn");
+tabBtns.forEach(function(b){
+  b.onclick=function(){
+    tabBtns.forEach(function(x){x.classList.remove("on");});
+    document.querySelectorAll(".tabview").forEach(function(v){v.classList.remove("on");});
+    b.classList.add("on");
+    document.getElementById(b.dataset.tab).classList.add("on");
+    if(b.dataset.tab!=="t1") updateCollar();
+  };
+});
+
+/* ================================================================
+   TAB 1: EQUITY EXPLORER (BSM)
+================================================================ */
+function bs(type,S,K,r,v,T){
+  T=Math.max(T,1/3650); v=Math.max(v,0.0001);
+  var sq=v*Math.sqrt(T);
+  var d1=(Math.log(S/K)+(r+v*v/2)*T)/sq, d2=d1-sq;
+  var df=Math.exp(-r*T), nd1=ncdf(d1), nd2=ncdf(d2), pd1=npdf(d1);
+  var o={};
+  if(type==="C"){
+    o.price=S*nd1-K*df*nd2; o.delta=nd1;
+    o.theta=(-S*pd1*v/(2*Math.sqrt(T))-r*K*df*nd2)/365;
+    o.rho=K*T*df*nd2/100; o.prob=nd2; o.intrinsic=Math.max(S-K,0);
+  }else{
+    o.price=K*df*ncdf(-d2)-S*ncdf(-d1); o.delta=nd1-1;
+    o.theta=(-S*pd1*v/(2*Math.sqrt(T))+r*K*df*ncdf(-d2))/365;
+    o.rho=-K*T*df*ncdf(-d2)/100; o.prob=ncdf(-d2); o.intrinsic=Math.max(K-S,0);
+  }
+  o.gamma=pd1/(S*sq); o.vega=S*pd1*Math.sqrt(T)/100;
+  o.price=Math.max(o.price,0); o.tv=Math.max(o.price-o.intrinsic,0);
+  return o;
+}
+function moneyness(type,S,K){
+  var d=(S-K)/K, band=0.005, deep=0.06;
+  var inTheMoney = type==="C" ? d>band : d<-band;
+  var atThe = Math.abs(d)<=band;
+  if(atThe) return {lab:"ATM",cls:"b-atm",pfx:""};
+  if(inTheMoney) return {lab:"ITM",cls:"b-itm",pfx:Math.abs(d)>=deep?"DEEP ":""};
+  return {lab:"OTM",cls:"b-otm",pfx:Math.abs(d)>=deep?"DEEP ":""};
+}
+function riskScore(side,type,prob){
+  var s;
+  if(side==="L") s=(1-prob)*85;
+  else{ s=38+prob*50; if(type==="C") s+=4; }
+  return Math.max(0,Math.min(100,s));
+}
+var BANDS=[[25,"LOW","var(--r1)"],[45,"MEDIUM","var(--r2)"],[65,"HIGH","var(--r3)"],[85,"VERY HIGH","var(--r4)"],[101,"EXTREME","var(--r5)"]];
+function band(s){for(var i=0;i<BANDS.length;i++){if(s<BANDS[i][0])return BANDS[i];}return BANDS[4];}
+function riskColor(s){
+  var stops=[[0,[20,160,92]],[25,[201,166,27]],[50,[232,133,15]],[75,[217,52,56]],[100,[142,15,26]]];
+  for(var i=0;i<stops.length-1;i++){
+    if(s<=stops[i+1][0]){
+      var t=(s-stops[i][0])/(stops[i+1][0]-stops[i][0]),a=stops[i][1],b=stops[i+1][1];
+      return "rgb("+Math.round(a[0]+(b[0]-a[0])*t)+","+Math.round(a[1]+(b[1]-a[1])*t)+","+Math.round(a[2]+(b[2]-a[2])*t)+")";
+    }
+  }
+  return "rgb(142,15,26)";
+}
+var st={S:50,vol:0.25,K:50,dte:90,r:0.19};
+var SIDES=[{s:"L",t:"C",n:"Long Call"},{s:"S",t:"C",n:"Short Call"},{s:"L",t:"P",n:"Long Put"},{s:"S",t:"P",n:"Short Put"}];
+var TIP={
+  prem:"Premium: the traded price of the contract, equal to intrinsic value plus time value. Paid by the buyer, received by the seller.",
+  intr:"Intrinsic value: the payoff from exercising immediately. Call max(S-K,0), put max(K-S,0). It sets the price floor.",
+  tv:"Time value: premium minus intrinsic value. It is the price of the remaining uncertainty and it decays to zero at expiry.",
+  risk:"Risk score: 0 to 100 indicative scale. Buyers score on the chance of losing the premium. Sellers start high because the loss tail is open ended.",
+  greeks:"Greeks: sensitivity of the premium to spot (delta), to delta itself (gamma), to one day passing (theta), to one volatility point (vega), and to one rate point (rho). Short positions carry the opposite sign."
+};
+var blocks=document.getElementById("blocks"), cards=[];
+function build(){
+  blocks.innerHTML=""; cards=[];
+  for(var i=0;i<3;i++){
+    var b=document.createElement("div"); b.className="strike-block";
+    b.innerHTML='<div class="strike-h"><span class="tag">STRIKE <b class="kv-k"></b></span><span class="mny"></span><div class="rule"></div></div><div class="cards"></div>';
+    var holder=b.querySelector(".cards");
+    for(var j=0;j<4;j++){
+      var c=document.createElement("div"); c.className="card"; c.tabIndex=0;
+      c.innerHTML=
+      '<div class="card-h"><div><div class="nm"></div><div class="sub"></div></div><span class="badge"></span></div>'+
+      '<div class="kv">'+
+        '<div class="cell"><div class="k">Premium <span class="i" data-tip="'+TIP.prem+'">i</span></div><div class="v c-prem"></div></div>'+
+        '<div class="cell"><div class="k">Intrinsic <span class="i" data-tip="'+TIP.intr+'">i</span></div><div class="v c-intr"></div></div>'+
+        '<div class="cell"><div class="k">Time value <span class="i" data-tip="'+TIP.tv+'">i</span></div><div class="v c-tv" style="font-size:13px"></div></div>'+
+        '<div class="cell"><div class="k">Net cash</div><div class="v c-cash" style="font-size:13px"></div></div>'+
+      '</div>'+
+      '<div class="mid">'+
+        '<div class="ring"><svg viewBox="0 0 74 74" width="74" height="74">'+
+          '<circle cx="37" cy="37" r="31" fill="none" stroke="#D6DAE0" stroke-width="7"/>'+
+          '<circle class="pr" cx="37" cy="37" r="31" fill="none" stroke="var(--neu)" stroke-width="7" stroke-linecap="round" stroke-dasharray="194.8" stroke-dashoffset="194.8"/>'+
+        '</svg><div class="val"><b class="c-prob"></b><i>exercise</i></div></div>'+
+        '<div class="risk"><div class="k">Risk score <span class="i" data-tip="'+TIP.risk+'">i</span></div>'+
+        '<div class="lvl c-rl"></div><div class="track"><div class="fill c-rf"></div></div><div class="sc c-rs"></div></div>'+
+      '</div>'+
+      '<div class="greeks"><div class="hd">Greeks <span class="i" data-tip="'+TIP.greeks+'">i</span></div><div class="c-gk"></div></div>'+
+      '<div class="mini"><div class="hd"><span>Payoff at expiry</span><em class="c-be"></em></div>'+
+        '<svg viewBox="0 0 240 96" preserveAspectRatio="none"></svg>'+
+        '<div class="edges"><span>Max P <b class="c-mp"></b></span><span>Max L <b class="c-ml"></b></span></div></div>';
+      holder.appendChild(c);
+      cards.push({el:c,k:i,cfg:SIDES[j]});
+      (function(cd){ c.addEventListener("click",function(){openModal(cd);}); c.addEventListener("keydown",function(e){if(e.key==="Enter"){openModal(cd);}}); })(cards[cards.length-1]);
+    }
+    blocks.appendChild(b);
+  }
+  ["cmp-prem","cmp-intr","cmp-prob"].forEach(function(id){
+    var host=document.getElementById(id); host.innerHTML="";
+    for(var i=0;i<6;i++){
+      var d=document.createElement("div"); d.className="cbar";
+      d.innerHTML='<span class="cl"></span><div class="ct"><div class="cf"></div></div><span class="cv"></span>';
+      host.appendChild(d);
+    }
+  });
+  var heat=document.getElementById("heat");
+  heat.innerHTML='<div class="hh"></div><div class="hh">LONG CALL</div><div class="hh">SHORT CALL</div><div class="hh">LONG PUT</div><div class="hh">SHORT PUT</div>';
+  for(var i=0;i<3;i++){
+    var r=document.createElement("div"); r.className="hr"; heat.appendChild(r);
+    for(var j=0;j<4;j++){var c2=document.createElement("div"); c2.className="hc"; heat.appendChild(c2);}
+  }
+}
+function payoffAt(side,type,K,prem,x){
+  var intr = type==="C"?Math.max(x-K,0):Math.max(K-x,0);
+  return side==="L" ? intr-prem : prem-intr;
+}
+function drawMini(svg,cfg,K,prem,S){
+  var W=240,H=96,PADT=8,PADB=8;
+  var xs=[],ys=[],lo=0,hi=100;
+  for(var x=lo;x<=hi;x+=1){ xs.push(x); ys.push(payoffAt(cfg.s,cfg.t,K,prem,x)); }
+  var ymin=Math.min.apply(null,ys), ymax=Math.max.apply(null,ys);
+  var pad=Math.max(1,(ymax-ymin)*0.14); ymin-=pad; ymax+=pad;
+  var X=function(v){return (v-lo)/(hi-lo)*W;};
+  var Y=function(v){return PADT+(ymax-v)/(ymax-ymin)*(H-PADT-PADB);};
+  var zero=Y(0);
+  var d="M"+xs.map(function(x,i){return X(x).toFixed(1)+" "+Y(ys[i]).toFixed(1);}).join(" L ");
+  var up="M0 "+zero+" L"+xs.map(function(x,i){return X(x).toFixed(1)+" "+Y(ys[i]).toFixed(1);}).join(" L ")+" L"+W+" "+zero+" Z";
+  var be = cfg.t==="C" ? K+prem : K-prem;
+  var uid="g"+Math.random().toString(36).slice(2,8);
+  svg.innerHTML=
+   '<defs><clipPath id="'+uid+'a"><rect x="0" y="0" width="'+W+'" height="'+Math.max(0,zero)+'"/></clipPath>'+
+   '<clipPath id="'+uid+'b"><rect x="0" y="'+zero+'" width="'+W+'" height="'+Math.max(0,H-zero)+'"/></clipPath></defs>'+
+   '<path d="'+up+'" fill="var(--pos)" opacity=".12" clip-path="url(#'+uid+'a)"/>'+
+   '<path d="'+up+'" fill="var(--neg)" opacity=".12" clip-path="url(#'+uid+'b)"/>'+
+   '<line x1="0" y1="'+zero+'" x2="'+W+'" y2="'+zero+'" stroke="#B7C2CE" stroke-width="1"/>'+
+   '<line x1="'+X(K)+'" y1="0" x2="'+X(K)+'" y2="'+H+'" stroke="var(--amber)" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/>'+
+   '<line x1="'+X(be)+'" y1="0" x2="'+X(be)+'" y2="'+H+'" stroke="#17222E" stroke-width="1" stroke-dasharray="1 4" opacity=".55"/>'+
+   '<line x1="'+X(S)+'" y1="0" x2="'+X(S)+'" y2="'+H+'" stroke="var(--neu)" stroke-width="1.2" opacity=".9"/>'+
+   '<path class="pl" d="'+d+'" fill="none" stroke="#17222E" stroke-width="1.7" stroke-linejoin="round"/>'+
+   '<circle cx="'+X(S)+'" cy="'+Y(payoffAt(cfg.s,cfg.t,K,prem,S))+'" r="3" fill="var(--neu)" stroke="var(--panel)" stroke-width="1.5"/>';
+  return be;
+}
+function update(){
+  var S=st.S,v=st.vol,r=st.r,T=st.dte/365;
+  var strikes=[st.K-5,st.K,st.K+5];
+  var res=[];
+  strikes.forEach(function(K){ res.push({K:K,C:bs("C",S,K,r,v,T),P:bs("P",S,K,r,v,T)}); });
+  document.getElementById("t-spot").textContent=f2(S);
+  document.getElementById("t-rate").textContent=(r*100).toFixed(2)+"%";
+  document.getElementById("ov-spot").textContent=f2(S);
+  document.getElementById("ov-spot-s").textContent = S>st.K?"above centre strike":S<st.K?"below centre strike":"at centre strike";
+  document.getElementById("ov-spot").style.color = S>st.K?"var(--pos)":S<st.K?"var(--neg)":"var(--txt)";
+  document.getElementById("ov-k").textContent=strikes.join(" / ");
+  var mc=moneyness("C",S,st.K), mp=moneyness("P",S,st.K);
+  document.getElementById("ov-mny").textContent="CALL "+mc.pfx+mc.lab+" / PUT "+mp.pfx+mp.lab;
+  document.getElementById("ov-vol").textContent=(v*100).toFixed(1)+"%";
+  document.getElementById("ov-rate").textContent=(r*100).toFixed(2)+"%";
+  document.getElementById("ov-dte").textContent=st.dte+"d";
+  document.getElementById("ov-dte-s").textContent="T = "+T.toFixed(4)+" yr";
+  var maxG={gamma:0.001,theta:0.001,vega:0.001,rho:0.001};
+  res.forEach(function(o){ ["C","P"].forEach(function(t){
+    ["gamma","theta","vega","rho"].forEach(function(g){ maxG[g]=Math.max(maxG[g],Math.abs(o[t][g])); });
+  });});
+  cards.forEach(function(cd){
+    var o=res[cd.k], K=o.K, cfg=cd.cfg, m=o[cfg.t];
+    var mn=moneyness(cfg.t,S,K);
+    var prob=m.prob, sc=riskScore(cfg.s,cfg.t,prob), bd=band(sc), col=riskColor(sc);
+    var el=cd.el, q=function(s){return el.querySelector(s);};
+    el.style.setProperty("--edge", cfg.s==="L"?"var(--neu)":"var(--amber)");
+    q(".nm").textContent=cfg.n;
+    q(".sub").innerHTML=(cfg.s==="L"?"BUY":"SELL")+" 1 &nbsp;&middot;&nbsp; K "+K+" &nbsp;&middot;&nbsp; "+(cfg.t==="C"?"CALL":"PUT");
+    var bg=q(".badge"); bg.className="badge "+mn.cls; bg.textContent=mn.pfx+mn.lab;
+    q(".c-prem").textContent=f2(m.price); q(".c-prem").style.color="var(--amber)";
+    q(".c-intr").textContent=f2(m.intrinsic);
+    q(".c-intr").style.color=m.intrinsic>0?"var(--pos)":"var(--dim)";
+    q(".c-tv").textContent=f2(m.tv);
+    q(".c-cash").textContent=(cfg.s==="L"?"-":"+")+f2(m.price);
+    q(".c-cash").style.color=cfg.s==="L"?"var(--neg)":"var(--pos)";
+    q(".c-prob").textContent=(prob*100).toFixed(0)+"%";
+    var ring=q(".pr"), C=2*Math.PI*31;
+    ring.setAttribute("stroke-dashoffset",(C*(1-prob)).toFixed(1));
+    ring.setAttribute("stroke", prob>=0.66?"var(--pos)":prob>=0.34?"var(--neu)":"var(--muted)");
+    q(".c-rl").textContent=bd[1]; q(".c-rl").style.color=col;
+    q(".c-rf").style.width=sc.toFixed(0)+"%"; q(".c-rf").style.background=col;
+    q(".c-rs").textContent="score "+sc.toFixed(0)+" / 100";
+    var sign=cfg.s==="L"?1:-1;
+    var g=[["\u0394",m.delta*sign,1],["\u0393",m.gamma*sign,maxG.gamma],["\u0398",m.theta*sign,maxG.theta],["\u03BD",m.vega*sign,maxG.vega],["\u03C1",m.rho*sign,maxG.rho]];
+    var html="";
+    g.forEach(function(row){
+      var val=row[1], mx=row[2], pct=Math.min(50,Math.abs(val)/mx*50);
+      var left=val>=0?50:50-pct;
+      html+='<div class="grow"><span class="gk">'+row[0]+'</span><div class="gbar"><i></i><b style="left:'+left+'%;width:'+pct+'%;background:'+(val>=0?"var(--pos)":"var(--neg)")+'"></b></div><span class="gv" style="color:'+(val>=0?"var(--pos)":"var(--neg)")+'">'+(val>=0?"+":"")+val.toFixed(3)+'</span></div>';
+    });
+    q(".c-gk").innerHTML=html;
+    var be=drawMini(el.querySelector(".mini svg"),cfg,K,m.price,S);
+    q(".c-be").textContent="B/E "+f2(be);
+    var mp2,ml2;
+    if(cfg.s==="L"&&cfg.t==="C"){mp2="UNLTD";ml2="-"+f2(m.price);}
+    else if(cfg.s==="S"&&cfg.t==="C"){mp2="+"+f2(m.price);ml2="UNLTD";}
+    else if(cfg.s==="L"&&cfg.t==="P"){mp2="+"+f2(K-m.price);ml2="-"+f2(m.price);}
+    else {mp2="+"+f2(m.price);ml2="-"+f2(K-m.price);}
+    q(".c-mp").textContent=mp2; q(".c-ml").textContent=ml2;
+  });
+  var hdrs=blocks.querySelectorAll(".strike-block");
+  for(var i=0;i<3;i++){
+    var K=strikes[i];
+    hdrs[i].querySelector(".tag b").textContent=K;
+    var a=moneyness("C",S,K), b2=moneyness("P",S,K);
+    hdrs[i].querySelector(".mny").textContent="CALL "+a.pfx+a.lab+"  //  PUT "+b2.pfx+b2.lab+"   //   S-K = "+(S-K>=0?"+":"")+f2(S-K);
+  }
+  var labs=[],prem=[],intr=[],prob=[];
+  res.forEach(function(o){ labs.push("C "+o.K); prem.push(o.C.price); intr.push(o.C.intrinsic); prob.push(o.C.prob*100); });
+  res.forEach(function(o){ labs.push("P "+o.K); prem.push(o.P.price); intr.push(o.P.intrinsic); prob.push(o.P.prob*100); });
+  fillBars("cmp-prem",labs,prem,"var(--amber)",2);
+  fillBars("cmp-intr",labs,intr,"var(--pos)",2);
+  fillBars("cmp-prob",labs,prob,"var(--neu)",0,"%",100);
+  var hcs=document.querySelectorAll("#heat .hc"), hrs=document.querySelectorAll("#heat .hr"), n=0;
+  for(var i=0;i<3;i++){
+    hrs[i].textContent="K "+strikes[i];
+    for(var j=0;j<4;j++){
+      var cfg=SIDES[j], m=res[i][cfg.t], sc=riskScore(cfg.s,cfg.t,m.prob), bd=band(sc);
+      var cell=hcs[n++];
+      cell.style.background=riskColor(sc);
+      cell.style.color = sc>70?"#FFEDED":"#0B1610";
+      cell.innerHTML=sc.toFixed(0)+"<small>"+bd[1]+"</small>";
+      cell.title=cfg.n+" @ K"+strikes[i]+" : "+bd[1];
+    }
+  }
+  var t=document.getElementById("gk-tbl");
+  var rows='<tr><th>CONTRACT</th><th>PREM</th><th>DELTA</th><th>GAMMA</th><th>THETA</th><th>VEGA</th><th>RHO</th><th>N(d2)</th></tr>';
+  res.forEach(function(o){ rows+=grow2("CALL "+o.K,o.C); });
+  res.forEach(function(o){ rows+=grow2("PUT  "+o.K,o.P); });
+  t.innerHTML=rows;
+}
+function grow2(nm,m){
+  var c=function(x,d){return '<td style="color:'+(x>=0?"var(--pos)":"var(--neg)")+'">'+(x>=0?"+":"")+x.toFixed(d)+'</td>';};
+  return '<tr><td>'+nm+'</td><td style="color:var(--amber)">'+f2(m.price)+'</td>'+c(m.delta,3)+c(m.gamma,4)+c(m.theta,4)+c(m.vega,4)+c(m.rho,4)+'<td>'+(m.prob*100).toFixed(1)+'%</td></tr>';
+}
+function fillBars(id,labs,vals,col,dp,suf,fixedMax){
+  var host=document.getElementById(id), rows=host.querySelectorAll(".cbar");
+  var mx=fixedMax||Math.max.apply(null,vals.concat([0.01]));
+  rows.forEach(function(rw,i){
+    rw.querySelector(".cl").textContent=labs[i];
+    var f=rw.querySelector(".cf");
+    f.style.width=Math.max(0.5,vals[i]/mx*100).toFixed(1)+"%";
+    f.style.background=col;
+    rw.querySelector(".cv").textContent=vals[i].toFixed(dp)+(suf||"");
+    rw.querySelector(".cv").style.color=vals[i]>0?"var(--txt)":"var(--dim)";
+  });
+}
+/* modal */
+var modal=document.getElementById("modal"), big=document.getElementById("bigsvg"), MCTX=null;
+function openModal(cd){
+  var K=[st.K-5,st.K,st.K+5][cd.k], m=bs(cd.cfg.t,st.S,K,st.r,st.vol,st.dte/365);
+  var mn=moneyness(cd.cfg.t,st.S,K);
+  MCTX={cfg:cd.cfg,K:K,prem:m.price};
+  document.getElementById("m-title").textContent=cd.cfg.n+"  @  K "+K+"   ("+mn.pfx+mn.lab+")";
+  var be=cd.cfg.t==="C"?K+m.price:K-m.price;
+  document.getElementById("m-be").textContent=f2(be);
+  var mp,ml,note;
+  if(cd.cfg.s==="L"&&cd.cfg.t==="C"){mp="Unlimited";ml="-"+f2(m.price);note="The buyer pays "+f2(m.price)+" and needs spot above "+f2(be)+" at expiry to profit. Loss is capped at the premium, upside is open ended.";}
+  else if(cd.cfg.s==="S"&&cd.cfg.t==="C"){mp="+"+f2(m.price);ml="Unlimited";note="The seller banks "+f2(m.price)+" today and keeps all of it below "+f2(K)+". Above "+f2(be)+" the loss grows one for one with spot and has no ceiling.";}
+  else if(cd.cfg.s==="L"&&cd.cfg.t==="P"){mp="+"+f2(K-m.price);ml="-"+f2(m.price);note="The buyer pays "+f2(m.price)+" and profits below "+f2(be)+". Maximum gain is reached only if the underlying goes to zero.";}
+  else{mp="+"+f2(m.price);ml="-"+f2(K-m.price);note="The seller banks "+f2(m.price)+" and keeps all of it above "+f2(K)+". Worst case is the underlying at zero, losing "+f2(K-m.price)+" per contract.";}
+  document.getElementById("m-mp").textContent=mp;
+  document.getElementById("m-ml").textContent=ml;
+  document.getElementById("m-pl").textContent=(payoffAt(cd.cfg.s,cd.cfg.t,K,m.price,st.S)>=0?"+":"")+f2(payoffAt(cd.cfg.s,cd.cfg.t,K,m.price,st.S));
+  document.getElementById("m-note").textContent=note;
+  drawBig(); modal.classList.add("on");
+}
+function drawBig(cursor){
+  var W=760,H=380,L=48,R=16,T=18,B=30, cfg=MCTX.cfg,K=MCTX.K,prem=MCTX.prem;
+  var lo=0,hi=100,xs=[],ys=[];
+  for(var x=lo;x<=hi;x+=0.5){xs.push(x);ys.push(payoffAt(cfg.s,cfg.t,K,prem,x));}
+  var ymin=Math.min.apply(null,ys),ymax=Math.max.apply(null,ys),pad=(ymax-ymin)*0.12;
+  ymin-=pad;ymax+=pad;
+  var X=function(v){return L+(v-lo)/(hi-lo)*(W-L-R);};
+  var Y=function(v){return T+(ymax-v)/(ymax-ymin)*(H-T-B);};
+  var zero=Y(0), be=cfg.t==="C"?K+prem:K-prem;
+  var s="";
+  for(var gx=0;gx<=100;gx+=10){
+    s+='<line x1="'+X(gx)+'" y1="'+T+'" x2="'+X(gx)+'" y2="'+(H-B)+'" stroke="#D6DAE0"/>';
+    s+='<text x="'+X(gx)+'" y="'+(H-10)+'" fill="#8494A5" font-size="9" font-family="monospace" text-anchor="middle">'+gx+'</text>';
+  }
+  var step=(ymax-ymin)/6;
+  for(var i=0;i<=6;i++){
+    var yv=ymin+step*i;
+    s+='<line x1="'+L+'" y1="'+Y(yv)+'" x2="'+(W-R)+'" y2="'+Y(yv)+'" stroke="#D6DAE0"/>';
+    s+='<text x="'+(L-6)+'" y="'+(Y(yv)+3)+'" fill="#8494A5" font-size="9" font-family="monospace" text-anchor="end">'+yv.toFixed(1)+'</text>';
+  }
+  var d="M"+xs.map(function(x,i){return X(x).toFixed(1)+" "+Y(ys[i]).toFixed(1);}).join(" L ");
+  var area="M"+X(lo)+" "+zero+" L"+xs.map(function(x,i){return X(x).toFixed(1)+" "+Y(ys[i]).toFixed(1);}).join(" L ")+" L"+X(hi)+" "+zero+" Z";
+  s+='<defs><clipPath id="ca"><rect x="'+L+'" y="'+T+'" width="'+(W-L-R)+'" height="'+Math.max(0,zero-T)+'"/></clipPath>'+
+     '<clipPath id="cb"><rect x="'+L+'" y="'+zero+'" width="'+(W-L-R)+'" height="'+Math.max(0,H-B-zero)+'"/></clipPath></defs>';
+  s+='<path d="'+area+'" fill="#0B9E5F" opacity=".12" clip-path="url(#ca)"/>';
+  s+='<path d="'+area+'" fill="#D93438" opacity=".12" clip-path="url(#cb)"/>';
+  s+='<line x1="'+L+'" y1="'+zero+'" x2="'+(W-R)+'" y2="'+zero+'" stroke="#9AA8B6" stroke-width="1.2"/>';
+  s+=vline(X(K),T,H-B,"#B7791F","3 3","K "+K);
+  s+=vline(X(be),T,H-B,"#17222E","1 4","B/E "+f2(be));
+  s+=vline(X(st.S),T,H-B,"#1673D1","","SPOT "+f2(st.S));
+  s+='<path d="'+d+'" fill="none" stroke="#17222E" stroke-width="2.2" stroke-linejoin="round"/>';
+  var pn=payoffAt(cfg.s,cfg.t,K,prem,st.S);
+  s+='<circle cx="'+X(st.S)+'" cy="'+Y(pn)+'" r="4.5" fill="#1673D1" stroke="#FFFFFF" stroke-width="2"/>';
+  if(cursor!=null){
+    var cv=lo+(cursor-L)/(W-L-R)*(hi-lo);
+    if(cv>=lo&&cv<=hi){
+      var py=payoffAt(cfg.s,cfg.t,K,prem,cv);
+      s+='<line x1="'+X(cv)+'" y1="'+T+'" x2="'+X(cv)+'" y2="'+(H-B)+'" stroke="#8494A5" stroke-dasharray="2 3"/>';
+      s+='<circle cx="'+X(cv)+'" cy="'+Y(py)+'" r="3.5" fill="#B7791F"/>';
+      s+='<text x="'+(X(cv)+7)+'" y="'+(Y(py)-8)+'" fill="#B7791F" font-size="11" font-family="monospace">'+f2(cv)+' \u2192 '+(py>=0?"+":"")+f2(py)+'</text>';
+      document.getElementById("m-pl").textContent=(py>=0?"+":"")+f2(py);
+      document.getElementById("m-pl").style.color=py>=0?"var(--pos)":"var(--neg)";
+    }
+  }
+  s+='<text x="'+(W-R)+'" y="'+(T+11)+'" fill="#8494A5" font-size="9" font-family="monospace" text-anchor="end">P/L PER CONTRACT vs UNDERLYING AT EXPIRY</text>';
+  big.innerHTML=s;
+}
+function vline(x,t,b,col,dash,lab){
+  return '<line x1="'+x+'" y1="'+t+'" x2="'+x+'" y2="'+b+'" stroke="'+col+'" stroke-width="1.2"'+(dash?' stroke-dasharray="'+dash+'"':'')+' opacity=".85"/>'+
+         '<text x="'+(x+4)+'" y="'+(t+10)+'" fill="'+col+'" font-size="9" font-family="monospace">'+lab+'</text>';
+}
+big.addEventListener("mousemove",function(e){
+  var rc=big.getBoundingClientRect();
+  drawBig((e.clientX-rc.left)/rc.width*760);
+});
+big.addEventListener("mouseleave",function(){drawBig();});
+document.getElementById("m-x").onclick=function(){modal.classList.remove("on");};
+modal.addEventListener("click",function(e){if(e.target===modal)modal.classList.remove("on");});
+document.addEventListener("keydown",function(e){if(e.key==="Escape")modal.classList.remove("on");});
+function bind(id,lab,key,fmt,scale){
+  var el=document.getElementById(id);
+  el.addEventListener("input",function(){
+    st[key]=parseFloat(el.value)/(scale||1);
+    document.getElementById(lab).textContent=fmt(parseFloat(el.value));
+    update();
+  });
+}
+bind("s-spot","l-spot","S",function(v){return f2(v);});
+bind("s-vol","l-vol","vol",function(v){return v.toFixed(1)+"%";},100);
+bind("s-k","l-k","K",function(v){return v.toFixed(0);});
+bind("s-dte","l-dte","dte",function(v){return v.toFixed(0);});
+bind("s-rate","l-rate","r",function(v){return v.toFixed(2)+"%";},100);
+document.querySelectorAll(".btn[data-preset]").forEach(function(b){
+  b.onclick=function(){
+    var p=b.dataset.preset;
+    var set={base:{S:50,vol:25,K:50,dte:90,r:19},crash:{S:38,vol:42,K:50,dte:90,r:19},rally:{S:62,vol:22,K:50,dte:90,r:19},vol:{S:50,vol:55,K:50,dte:90,r:19}}[p];
+    document.getElementById("s-spot").value=set.S; document.getElementById("s-vol").value=set.vol;
+    document.getElementById("s-k").value=set.K; document.getElementById("s-dte").value=set.dte;
+    document.getElementById("s-rate").value=set.r;
+    st={S:set.S,vol:set.vol/100,K:set.K,dte:set.dte,r:set.r/100};
+    document.getElementById("l-spot").textContent=f2(set.S);
+    document.getElementById("l-vol").textContent=set.vol.toFixed(1)+"%";
+    document.getElementById("l-k").textContent=set.K;
+    document.getElementById("l-dte").textContent=set.dte;
+    document.getElementById("l-rate").textContent=set.r.toFixed(2)+"%";
+    update();
+  };
+});
+
+/* ================================================================
+   TABS 2-4: FX COLLAR (Garman-Kohlhagen)
+================================================================ */
+function gk(type,S,K,rd,rf,v,T){
+  T=Math.max(T,1/3650); v=Math.max(v,0.0001);
+  var sq=v*Math.sqrt(T);
+  var d1=(Math.log(S/K)+(rd-rf+v*v/2)*T)/sq, d2=d1-sq;
+  var dfd=Math.exp(-rd*T), dff=Math.exp(-rf*T);
+  var o={d1:d1,d2:d2};
+  if(type==="C"){ o.price=S*dff*ncdf(d1)-K*dfd*ncdf(d2); o.prob=ncdf(d2); }
+  else{ o.price=K*dfd*ncdf(-d2)-S*dff*ncdf(-d1); o.prob=ncdf(-d2); }
+  o.price=Math.max(o.price,0);
+  return o;
+}
+function gkD(S,K,rd,rf,v,T){ /* d1,d2 only */
+  var sq=Math.max(v,0.0001)*Math.sqrt(Math.max(T,1/3650));
+  var d1=(Math.log(S/K)+(rd-rf+v*v/2)*Math.max(T,1/3650))/sq;
+  return {d1:d1,d2:d1-sq};
+}
+var cst={S:1.12,ST:1.12,KP:1.10,KC:1.14,B:1.15,N:1000000,Td:180,rd:0.03,rf:0.02,v:0.08,cp:0,pp:0,manual:false};
+function effRate(ST){return Math.min(Math.max(ST,cst.KP),cst.KC);}
+function czone(ST){ if(ST>cst.KC+1e-9)return 2; if(ST<cst.KP-1e-9)return 0; return 1; }
+
+function rdE(){return cst.rd*365/BASIS;}
+function rfE(){return cst.rf*365/BASIS;}
+function modelPrems(){
+  var T=cst.Td/365;
+  return {c:gk("C",cst.S,cst.KC,rdE(),rfE(),cst.v,T).price,
+          p:gk("P",cst.S,cst.KP,rdE(),rfE(),cst.v,T).price};
+}
+function calibrate(){
+  var which=document.getElementById("c-adj").value, T=cst.Td/365;
+  cst.manual=false;
+  if(which==="KP"){
+    var lo=Math.max(0.60*cst.S,0.80), hi=cst.KC-0.005;
+    var target=gk("C",cst.S,cst.KC,rdE(),rfE(),cst.v,T).price;
+    for(var i=0;i<70;i++){
+      var mid=(lo+hi)/2;
+      var pp=gk("P",cst.S,mid,rdE(),rfE(),cst.v,T).price;
+      if(pp<target) lo=mid; else hi=mid;
+    }
+    cst.KP=Math.round(((lo+hi)/2)*10000)/10000;
+    if(cst.KP<parseFloat(document.getElementById("c-kp").min)) cst.KP=parseFloat(document.getElementById("c-kp").min);
+    document.getElementById("c-kp").value=cst.KP;
+  }else{
+    var lo2=cst.KP+0.005, hi2=1.60*cst.S;
+    var target2=gk("P",cst.S,cst.KP,rdE(),rfE(),cst.v,T).price;
+    for(var j=0;j<70;j++){
+      var mid2=(lo2+hi2)/2;
+      var cp=gk("C",cst.S,mid2,rdE(),rfE(),cst.v,T).price;
+      if(cp>target2) lo2=mid2; else hi2=mid2;
+    }
+    cst.KC=Math.round(((lo2+hi2)/2)*10000)/10000;
+    if(cst.KC>parseFloat(document.getElementById("c-kc").max)) cst.KC=parseFloat(document.getElementById("c-kc").max);
+    document.getElementById("c-kc").value=cst.KC;
+  }
+  updateCollar();
+}
+document.getElementById("c-cal").onclick=calibrate;
+document.getElementById("c-model").onclick=function(){cst.manual=false;updateCollar();};
+["c-cp","c-pp"].forEach(function(id){
+  document.getElementById(id).addEventListener("input",function(){
+    cst.manual=true;
+    cst.cp=parseFloat(document.getElementById("c-cp").value)||0;
+    cst.pp=parseFloat(document.getElementById("c-pp").value)||0;
+    updateCollar(true);
+  });
+});
+document.getElementById("c-n").addEventListener("input",function(){
+  cst.N=Math.max(1,parseFloat(this.value)||1); updateCollar();
+});
+function cbind(id,lab,key,fmt,scale){
+  var el=document.getElementById(id);
+  el.addEventListener("input",function(){
+    cst[key]=parseFloat(el.value)/(scale||1);
+    if(key==="KP"&&cst.KP>=cst.KC-0.004){cst.KP=cst.KC-0.005;el.value=cst.KP;}
+    if(key==="KC"&&cst.KC<=cst.KP+0.004){cst.KC=cst.KP+0.005;el.value=cst.KC;}
+    document.getElementById(lab).textContent=fmt(parseFloat(el.value));
+    updateCollar();
+  });
+}
+cbind("c-st","cl-st","ST",f4);
+cbind("c-kp","cl-kp","KP",f4);
+cbind("c-kc","cl-kc","KC",f4);
+cbind("c-b","cl-b","B",f4);
+cbind("c-T","cl-T","Td",function(v){return v.toFixed(0);});
+cbind("c-rd","cl-rd","rd",function(v){return v.toFixed(2)+"%";},100);
+cbind("c-rf","cl-rf","rf",function(v){return v.toFixed(2)+"%";},100);
+cbind("c-v","cl-v","v",function(v){return v.toFixed(1)+"%";},100);
+
+/* ---------- pair, rebase, day count ---------- */
+function parsePair(){
+  var t=(document.getElementById("c-pair").value||"FC/DC").toUpperCase().split("/");
+  PAIRF=(t[0]||"FC").trim(); PAIRD=(t[1]||"DC").trim();
+  document.getElementById("pair-note").textContent="QUOTE: "+PAIRD+" PER 1 "+PAIRF+" \u00B7 HIGHER = WORSE FOR IMPORTER";
+}
+function rebase(S0){
+  if(!(S0>0)) return;
+  FXDP = S0<10?4:2; PIP = S0<10?0.0001:0.01;
+  var rp=function(v){return Math.round(v/PIP)*PIP;};
+  cst.S=S0; cst.ST=S0;
+  cst.KP=rp(0.982*S0); cst.KC=rp(1.018*S0); cst.B=rp(1.027*S0);
+  var lo=rp(0.72*S0), hi=rp(1.32*S0);
+  [["c-st",cst.ST],["c-kp",cst.KP],["c-kc",cst.KC],["c-b",cst.B]].forEach(function(a){
+    var el=document.getElementById(a[0]);
+    el.min=lo; el.max=hi; el.step=PIP; el.value=a[1];
+  });
+  document.getElementById("cl-st").textContent=f4(cst.ST);
+  document.getElementById("cl-b").textContent=f4(cst.B);
+  document.getElementById("c-cp").step=PIP/10;
+  document.getElementById("c-pp").step=PIP/10;
+  cst.manual=false;
+  parsePair();
+  updateCollar();
+}
+document.getElementById("c-rebase").onclick=function(){
+  rebase(parseFloat(document.getElementById("c-spot-n").value));
+};
+document.getElementById("c-spot-n").addEventListener("change",function(){
+  rebase(parseFloat(this.value));
+});
+document.getElementById("c-pair").addEventListener("change",function(){parsePair();updateCollar();});
+document.getElementById("c-dc").addEventListener("change",function(){
+  BASIS=parseInt(this.value,10); cst.manual=false; updateCollar();
+});
+document.querySelectorAll(".cpre").forEach(function(b){
+  b.onclick=function(){
+    var p=b.dataset.p.split("|");
+    document.getElementById("c-pair").value=p[0];
+    document.getElementById("c-spot-n").value=p[1];
+    cst.rd=parseFloat(p[2])/100; cst.rf=parseFloat(p[3])/100; cst.v=parseFloat(p[4])/100;
+    document.getElementById("c-rd").value=p[2]; document.getElementById("cl-rd").textContent=parseFloat(p[2]).toFixed(2)+"%";
+    document.getElementById("c-rf").value=p[3]; document.getElementById("cl-rf").textContent=parseFloat(p[3]).toFixed(2)+"%";
+    document.getElementById("c-v").value=p[4]; document.getElementById("cl-v").textContent=parseFloat(p[4]).toFixed(1)+"%";
+    rebase(parseFloat(p[1]));
+  };
+});
+
+/* ---------- structure greeks ---------- */
+function collarGreeks(){
+  var T=Math.max(cst.Td/365,1/3650), S=cst.S, v=Math.max(cst.v,0.0001), N=cst.N;
+  var rd=rdE(), rf=rfE(), sq=v*Math.sqrt(T);
+  var dfd=Math.exp(-rd*T), dff=Math.exp(-rf*T);
+  var dC=gkD(S,cst.KC,rd,rf,v,T), dP=gkD(S,cst.KP,rd,rf,v,T);
+  var delta=dff*(ncdf(dC.d1)+ncdf(-dP.d1));
+  var gamma=dff*(npdf(dC.d1)-npdf(dP.d1))/(S*sq);
+  var vega=(S*dff*Math.sqrt(T)*(npdf(dC.d1)-npdf(dP.d1)))/100;
+  var thC=-S*dff*npdf(dC.d1)*v/(2*Math.sqrt(T)) + rf*S*dff*ncdf(dC.d1) - rd*cst.KC*dfd*ncdf(dC.d2);
+  var thP=-S*dff*npdf(dP.d1)*v/(2*Math.sqrt(T)) - rf*S*dff*ncdf(-dP.d1) + rd*cst.KP*dfd*ncdf(-dP.d2);
+  var theta=(thC-thP)/365;
+  var rho=(cst.KC*T*dfd*ncdf(dC.d2) + cst.KP*T*dfd*ncdf(-dP.d2))/100;
+  document.getElementById("gx-d").textContent=delta.toFixed(3);
+  document.getElementById("gx-d-s").textContent="\u2248 "+money(delta*N)+" "+PAIRF+" equivalent";
+  document.getElementById("gx-g").textContent=gamma.toFixed(4);
+  var ve=document.getElementById("gx-v"); ve.textContent=(vega*N>=0?"+":"")+money(vega*N);
+  ve.style.color=vega>=0?"var(--pos)":"var(--neg)";
+  var te=document.getElementById("gx-t"); te.textContent=(theta*N>=0?"+":"")+money(theta*N);
+  te.style.color=theta>=0?"var(--pos)":"var(--neg)";
+  var re=document.getElementById("gx-r"); re.textContent=(rho*N>=0?"+":"")+money(rho*N);
+  re.style.color=rho>=0?"var(--pos)":"var(--neg)";
+}
+
+var ZONES=[
+  {name:"COUNTERPARTY EXERCISES PUT",right:"Counterparty (written put)",hs:"FLOOR OBLIGATION",col:"var(--neg)",bg:"rgba(217,52,56,.06)",bd:"rgba(217,52,56,.4)"},
+  {name:"NO EXERCISE, BUY AT SPOT",right:"None exercised",hs:"SPOT PARTICIPATION",col:"var(--amber)",bg:"rgba(183,121,31,.06)",bd:"rgba(183,121,31,.4)"},
+  {name:"IMPORTER EXERCISES CALL",right:"Importer (purchased call)",hs:"CAP ACTIVE, PROTECTED",col:"var(--teal)",bg:"rgba(14,138,128,.06)",bd:"rgba(14,138,128,.4)"}
+];
+
+function updateCollar(skipPremWrite){
+  var T=cst.Td/365, S=cst.S, ST=cst.ST, KP=cst.KP, KC=cst.KC, B=cst.B, N=cst.N;
+  document.getElementById("cl-kp").textContent=f4(KP);
+  document.getElementById("cl-kc").textContent=f4(KC);
+  var mp=modelPrems();
+  if(!cst.manual){ cst.cp=mp.c; cst.pp=mp.p; }
+  if(!skipPremWrite){
+    document.getElementById("c-cp").value=cst.cp.toFixed(4);
+    document.getElementById("c-pp").value=cst.pp.toFixed(4);
+  }
+  document.getElementById("zc-src").textContent=cst.manual?"MANUAL OVERRIDE":"MODEL (GARMAN-KOHLHAGEN)";
+  document.getElementById("t-fx").textContent=f4(S);
+
+  /* zero-cost status */
+  var net=cst.cp-cst.pp, rel=Math.abs(net)/S;
+  document.getElementById("zc-paid").textContent=cst.cp.toFixed(4);
+  document.getElementById("zc-recv").textContent=cst.pp.toFixed(4);
+  var netEl=document.getElementById("zc-net");
+  netEl.textContent=(net>=0?"+":"")+net.toFixed(4);
+  netEl.style.color=Math.abs(net)<0.0005?"var(--pos)":(net>0?"var(--neg)":"var(--pos)");
+  var chip=document.getElementById("zc-chip"), zcs, zcc;
+  if(rel<0.0005){zcs="ZERO COST";zcc="var(--pos)";}
+  else if(rel<0.0025){zcs="NEAR ZERO COST";zcc="var(--amber)";}
+  else if(net>0){zcs="PREMIUM PAYING";zcc="var(--neg)";}
+  else{zcs="PREMIUM RECEIVING";zcc="var(--teal)";}
+  chip.textContent=zcs; chip.style.color=zcc; chip.style.borderColor=zcc;
+
+  /* decision panel at ST */
+  var z=czone(ST), Z=ZONES[z], eff=effRate(ST);
+  var zc2=document.getElementById("dp-zone");
+  zc2.textContent=Z.name; zc2.style.color=Z.col; zc2.style.background=Z.bg; zc2.style.borderColor=Z.bd;
+  var act;
+  if(z===2) act="Importer exercises the call and purchases the currency at "+f4(KC)+".";
+  else if(z===1) act="Neither option is exercised. Purchase the currency at spot, "+f4(ST)+".";
+  else act="The counterparty exercises the put. The importer must purchase the currency at "+f4(KP)+".";
+  document.getElementById("dp-act").textContent=act;
+  document.getElementById("dp-spot").textContent=f4(S);
+  document.getElementById("dp-st").textContent=f4(ST);
+  document.getElementById("dp-kp").textContent=f4(KP);
+  document.getElementById("dp-kc").textContent=f4(KC);
+  document.getElementById("dp-b").textContent=f4(B);
+  document.getElementById("dp-right").textContent=Z.right;
+  document.getElementById("dp-eff").textContent=f4(eff);
+  document.getElementById("dp-hs").textContent=Z.hs;
+  var sav=N*(ST-eff);
+  var se=document.getElementById("dp-sav");
+  se.textContent=(sav>=0?"+":"")+money(sav);
+  se.style.color=sav>0?"var(--pos)":sav<0?"var(--neg)":"var(--muted)";
+  var bv=N*(B-eff);
+  var bve=document.getElementById("dp-bv");
+  bve.textContent=(bv>=0?"+":"")+money(bv);
+  bve.style.color=bv>=0?"var(--pos)":"var(--neg)";
+
+  /* cash flow analytics */
+  document.getElementById("cf-u").textContent=money(N*ST);
+  document.getElementById("cf-h").textContent=money(N*eff);
+  var ben=N*(ST-eff), be2=document.getElementById("cf-ben");
+  be2.textContent=(ben>=0?"+":"")+money(ben);
+  be2.style.color=ben>0?"var(--pos)":ben<0?"var(--neg)":"var(--txt)";
+  document.getElementById("cf-bud").textContent=money(N*B);
+  var bvc=document.getElementById("cf-bv");
+  bvc.textContent=(bv>=0?"+":"")+money(bv);
+  bvc.style.color=bv>=0?"var(--pos)":"var(--neg)";
+  document.getElementById("cf-kc").textContent=f4(KC);
+  document.getElementById("cf-kp").textContent=f4(KP);
+  var npr=document.getElementById("cf-np");
+  npr.textContent=(net>=0?"-":"+")+money(Math.abs(net)*N);
+  npr.style.color=net>0?"var(--neg)":"var(--pos)";
+  document.getElementById("cf-np-s").textContent=net>0?"paid upfront":"received upfront";
+  /* forward + conventions */
+  var Tt=cst.Td/365, F=S*Math.exp((rdE()-rfE())*Tt);
+  document.getElementById("cf-fwd").textContent=f4(F);
+  var fpts=(F-S)/PIP, fe=document.getElementById("cf-fpts");
+  fe.textContent=(fpts>=0?"+":"")+fpts.toFixed(1);
+  fe.style.color=fpts>=0?"var(--neg)":"var(--pos)";
+  document.getElementById("zc-conv").textContent="( "+(Math.abs(net)/S*100).toFixed(2)+"% of notional \u00B7 "+(Math.abs(net)/PIP).toFixed(1)+" pips )";
+  collarGreeks();
+
+  /* budget warning */
+  var wb=document.getElementById("warn-b");
+  if(B<KP-1e-9){
+    wb.className="warnbar on";
+    wb.textContent="CRITICAL: budget rate "+f4(B)+" sits below the floor K_P "+f4(KP)+". Every hedged outcome breaches budget. Renegotiate the budget rate or restructure the strikes.";
+  }else if(B<KC-1e-9){
+    wb.className="warnbar on";
+    wb.textContent="WARNING: budget rate "+f4(B)+" is below the cap K_C "+f4(KC)+". Outcomes between "+f4(B)+" and "+f4(KC)+" breach budget even with the hedge in place.";
+  }else{
+    wb.className="warnbar";
+  }
+
+  drawCollar();
+  drawDecomp();
+  riskPanel();
+  scenarioTable();
+}
+
+/* ---------- collar chart ---------- */
+function crange(){
+  var lo=Math.min(cst.KP,cst.B,cst.S,cst.ST)-0.05;
+  var hi=Math.max(cst.KC,cst.B,cst.S,cst.ST)+0.05;
+  return [lo,hi];
+}
+function drawCollar(){
+  var W=820,H=430,L=56,R=14,T=16,B2=32;
+  var rg=crange(), lo=rg[0], hi=rg[1];
+  var ylo=Math.min(cst.KP,lo), yhi=Math.max(cst.KC,hi);
+  ylo=lo; yhi=hi; /* same units, square-ish domain */
+  var X=function(v){return L+(v-lo)/(hi-lo)*(W-L-R);};
+  var Y=function(v){return T+(yhi-v)/(yhi-ylo)*(H-T-B2);};
+  var s="";
+  /* zones */
+  s+='<rect x="'+X(lo)+'" y="'+T+'" width="'+(X(cst.KP)-X(lo))+'" height="'+(H-T-B2)+'" fill="rgba(217,52,56,.055)"/>';
+  s+='<rect x="'+X(cst.KP)+'" y="'+T+'" width="'+(X(cst.KC)-X(cst.KP))+'" height="'+(H-T-B2)+'" fill="rgba(183,121,31,.06)"/>';
+  s+='<rect x="'+X(cst.KC)+'" y="'+T+'" width="'+(X(hi)-X(cst.KC))+'" height="'+(H-T-B2)+'" fill="rgba(14,138,128,.07)"/>';
+  s+='<text x="'+((X(lo)+X(cst.KP))/2)+'" y="'+(H-B2-8)+'" fill="#D93438" font-size="8.5" font-family="monospace" text-anchor="middle" opacity=".8">COUNTERPARTY EXERCISES PUT</text>';
+  s+='<text x="'+((X(cst.KP)+X(cst.KC))/2)+'" y="'+(H-B2-8)+'" fill="#B7791F" font-size="8.5" font-family="monospace" text-anchor="middle" opacity=".9">NO EXERCISE, SPOT</text>';
+  s+='<text x="'+((X(cst.KC)+X(hi))/2)+'" y="'+(H-B2-8)+'" fill="#0E8A80" font-size="8.5" font-family="monospace" text-anchor="middle" opacity=".9">IMPORTER EXERCISES CALL</text>';
+  /* grid + axes */
+  var xt=niceTicks(lo,hi,8);
+  xt.forEach(function(v){
+    s+='<line x1="'+X(v)+'" y1="'+T+'" x2="'+X(v)+'" y2="'+(H-B2)+'" stroke="#D6DAE0"/>';
+    s+='<text x="'+X(v)+'" y="'+(H-12)+'" fill="#8494A5" font-size="9" font-family="monospace" text-anchor="middle">'+f4(v)+'</text>';
+  });
+  var yt=niceTicks(ylo,yhi,7);
+  yt.forEach(function(v){
+    s+='<line x1="'+L+'" y1="'+Y(v)+'" x2="'+(W-R)+'" y2="'+Y(v)+'" stroke="#D6DAE0"/>';
+    s+='<text x="'+(L-6)+'" y="'+(Y(v)+3)+'" fill="#8494A5" font-size="9" font-family="monospace" text-anchor="end">'+f4(v)+'</text>';
+  });
+  /* unhedged y=x */
+  s+='<line x1="'+X(lo)+'" y1="'+Y(lo)+'" x2="'+X(hi)+'" y2="'+Y(hi)+'" stroke="#8494A5" stroke-width="1.2" stroke-dasharray="5 4"/>';
+  s+='<text x="'+(X(hi)-4)+'" y="'+(Y(hi)+12)+'" fill="#8494A5" font-size="9" font-family="monospace" text-anchor="end">UNHEDGED y = S_T</text>';
+  /* budget line */
+  var bcol = cst.B<cst.KC ? "#8E0F1A" : "#D93438";
+  s+='<line x1="'+L+'" y1="'+Y(cst.B)+'" x2="'+(W-R)+'" y2="'+Y(cst.B)+'" stroke="'+bcol+'" stroke-width="1.4" stroke-dasharray="7 4"/>';
+  s+='<text x="'+(W-R-4)+'" y="'+(Y(cst.B)-5)+'" fill="'+bcol+'" font-size="9.5" font-family="monospace" text-anchor="end">BUDGET '+f4(cst.B)+'</text>';
+  /* hedged line: segment by budget breach */
+  function effAt(x){return Math.min(Math.max(x,cst.KP),cst.KC);}
+  var pts=[lo,cst.KP,cst.KC,hi];
+  /* draw as two-color: below/eq budget teal-dark, above budget red */
+  var seg=[], nsteps=240;
+  for(var i=0;i<=nsteps;i++){
+    var x=lo+(hi-lo)*i/nsteps;
+    seg.push([x,effAt(x)]);
+  }
+  var cur=null, paths=[];
+  seg.forEach(function(p){
+    var breach=p[1]>cst.B+1e-9;
+    if(!cur||cur.breach!==breach){cur={breach:breach,pts:[]};paths.push(cur);}
+    cur.pts.push(p);
+  });
+  paths.forEach(function(pt){
+    var d="M"+pt.pts.map(function(p){return X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1);}).join(" L ");
+    s+='<path d="'+d+'" fill="none" stroke="'+(pt.breach?"#D93438":"#17222E")+'" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+  });
+  /* strike markers */
+  s+=vline(X(cst.KP),T,H-B2,"#B7791F","3 3","K_P "+f4(cst.KP));
+  s+=vline(X(cst.KC),T,H-B2,"#0E8A80","3 3","K_C "+f4(cst.KC));
+  /* spot + forecast */
+  s+=vline(X(cst.S),T,H-B2,"#1673D1","","SPOT "+f4(cst.S));
+  s+=vline(X(cst.ST),T,H-B2,"#7A4FD1","6 3","S_T "+f4(cst.ST));
+  /* marker at (ST, eff) */
+  s+='<circle cx="'+X(cst.ST)+'" cy="'+Y(effAt(cst.ST))+'" r="5" fill="#7A4FD1" stroke="#FFFFFF" stroke-width="2"/>';
+  document.getElementById("collarsvg").innerHTML=s;
+}
+function niceTicks(lo,hi,n){
+  var span=hi-lo, raw=span/n, mag=Math.pow(10,Math.floor(Math.log10(raw)));
+  var norm=raw/mag, step=norm<1.5?1:norm<3.5?2:norm<7.5?5:10; step*=mag;
+  var out=[], v=Math.ceil(lo/step)*step;
+  for(;v<=hi+1e-9;v+=step) out.push(Math.round(v*10000)/10000);
+  return out;
+}
+/* collar chart hover */
+(function(){
+  var el=document.getElementById("collarsvg");
+  el.addEventListener("mousemove",function(e){
+    var rc=el.getBoundingClientRect();
+    var W=820,L=56,R=14;
+    var rg=crange(), lo=rg[0], hi=rg[1];
+    var px=(e.clientX-rc.left)/rc.width*W;
+    var x=lo+(px-L)/(W-L-R)*(hi-lo);
+    if(x<lo||x>hi) return;
+    el.setAttribute("title","S_T "+f4(x)+" \u2192 effective "+f4(Math.min(Math.max(x,cst.KP),cst.KC)));
+  });
+})();
+
+/* ---------- decomposition chart ---------- */
+var dview="eff";
+document.querySelectorAll(".vbtn").forEach(function(b){
+  b.onclick=function(){
+    document.querySelectorAll(".vbtn").forEach(function(x){x.classList.remove("on");});
+    b.classList.add("on"); dview=b.dataset.view;
+    document.getElementById("comp-tg").style.display = dview==="opt"?"flex":"none";
+    drawDecomp();
+  };
+});
+["tg-lc","tg-sp","tg-cb","tg-ex","tg-tt"].forEach(function(id){
+  document.getElementById(id).addEventListener("change",drawDecomp);
+});
+function drawDecomp(){
+  var W=900,H=420,L=72,R=14,T=16,B2=32;
+  var rg=crange(), lo=rg[0], hi=rg[1];
+  var series=[]; /* {pts,col,w,dash,lab} */
+  var fmt, note;
+  function effAt(x){return Math.min(Math.max(x,cst.KP),cst.KC);}
+  var net=cst.cp-cst.pp;
+  if(dview==="eff"){
+    series.push({f:function(x){return x;},col:"#8494A5",w:1.2,dash:"5 4",lab:"UNHEDGED S_T"});
+    series.push({f:effAt,col:"#17222E",w:3,lab:"HEDGED EFFECTIVE RATE"});
+    series.push({f:function(){return cst.B;},col:"#D93438",w:1.4,dash:"7 4",lab:"BUDGET"});
+    fmt=function(v){return f4(v);};
+    note="EFFECTIVE PURCHASE RATE (DC PER 1 FC) vs MATURITY SPOT. Net upfront premium excluded, reported separately.";
+  }else if(dview==="opt"){
+    if(document.getElementById("tg-lc").checked) series.push({f:function(x){return Math.max(x-cst.KC,0)-cst.cp;},col:"#0E8A80",w:1.8,lab:"LONG CALL"});
+    if(document.getElementById("tg-sp").checked) series.push({f:function(x){return cst.pp-Math.max(cst.KP-x,0);},col:"#B7791F",w:1.8,lab:"SHORT PUT"});
+    if(document.getElementById("tg-cb").checked) series.push({f:function(x){return Math.max(x-cst.KC,0)-cst.cp + cst.pp-Math.max(cst.KP-x,0);},col:"#17222E",w:2.6,lab:"COMBINED"});
+    if(document.getElementById("tg-ex").checked) series.push({f:function(x){return -(x-cst.S);},col:"#8494A5",w:1.2,dash:"5 4",lab:"EXPOSURE -(S_T-S_0)"});
+    if(document.getElementById("tg-tt").checked) series.push({f:function(x){return Math.max(x-cst.KC,0)-cst.cp + cst.pp-Math.max(cst.KP-x,0) -(x-cst.S);},col:"#1673D1",w:2.6,lab:"TOTAL HEDGED"});
+    fmt=function(v){return (v>=0?"+":"")+v.toFixed(3);};
+    note="PAYOFF PER 1 UNIT OF FC AT MATURITY, PREMIUMS INCLUDED IN OPTION LEGS. Exposure normalized to the change vs current spot S_0 = "+f4(cst.S)+". Total hedged flattens outside the strikes: that is the collar.";
+  }else if(dview==="cost"){
+    series.push({f:function(x){return cst.N*x;},col:"#8494A5",w:1.2,dash:"5 4",lab:"UNHEDGED COST"});
+    series.push({f:function(x){return cst.N*effAt(x)+cst.N*net;},col:"#17222E",w:3,lab:"HEDGED COST + NET PREMIUM"});
+    series.push({f:function(){return cst.N*cst.B;},col:"#D93438",w:1.4,dash:"7 4",lab:"BUDGETED COST"});
+    fmt=function(v){return money(v);};
+    note="TOTAL DOMESTIC-CURRENCY CASH COST AT MATURITY, NET UPFRONT PREMIUM INCLUDED IN THE HEDGED LINE (no time-value adjustment on the premium).";
+  }else{
+    series.push({f:function(x){return cst.N*(cst.B-effAt(x));},col:"#17222E",w:3,lab:"BUDGET VARIANCE HEDGED"});
+    series.push({f:function(x){return cst.N*(cst.B-x);},col:"#8494A5",w:1.2,dash:"5 4",lab:"BUDGET VARIANCE UNHEDGED"});
+    fmt=function(v){return money(v);};
+    note="BUDGETED COST MINUS ACTUAL COST (DC). POSITIVE = UNDER BUDGET. The hedged line floors at Notional x (Budget - K_C).";
+  }
+  /* sample */
+  var nst=240, all=[];
+  series.forEach(function(sr){
+    sr.pts=[];
+    for(var i=0;i<=nst;i++){
+      var x=lo+(hi-lo)*i/nst, y=sr.f(x);
+      sr.pts.push([x,y]); all.push(y);
+    }
+  });
+  var ymin=Math.min.apply(null,all), ymax=Math.max.apply(null,all);
+  if(ymin===ymax){ymin-=1;ymax+=1;}
+  var pad=(ymax-ymin)*0.10; ymin-=pad; ymax+=pad;
+  var X=function(v){return L+(v-lo)/(hi-lo)*(W-L-R);};
+  var Y=function(v){return T+(ymax-v)/(ymax-ymin)*(H-T-B2);};
+  var s="";
+  var xt=niceTicks(lo,hi,8);
+  xt.forEach(function(v){
+    s+='<line x1="'+X(v)+'" y1="'+T+'" x2="'+X(v)+'" y2="'+(H-B2)+'" stroke="#D6DAE0"/>';
+    s+='<text x="'+X(v)+'" y="'+(H-12)+'" fill="#8494A5" font-size="9" font-family="monospace" text-anchor="middle">'+f4(v)+'</text>';
+  });
+  var yt=niceTicks(ymin,ymax,7);
+  yt.forEach(function(v){
+    s+='<line x1="'+L+'" y1="'+Y(v)+'" x2="'+(W-R)+'" y2="'+Y(v)+'" stroke="#D6DAE0"/>';
+    s+='<text x="'+(L-6)+'" y="'+(Y(v)+3)+'" fill="#8494A5" font-size="9" font-family="monospace" text-anchor="end">'+fmt(v)+'</text>';
+  });
+  if(ymin<0&&ymax>0) s+='<line x1="'+L+'" y1="'+Y(0)+'" x2="'+(W-R)+'" y2="'+Y(0)+'" stroke="#9AA8B6" stroke-width="1.2"/>';
+  s+=vline(X(cst.KP),T,H-B2,"#B7791F","3 3","K_P");
+  s+=vline(X(cst.KC),T,H-B2,"#0E8A80","3 3","K_C");
+  s+=vline(X(cst.ST),T,H-B2,"#7A4FD1","6 3","S_T");
+  series.forEach(function(sr){
+    var d="M"+sr.pts.map(function(p){return X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1);}).join(" L ");
+    s+='<path d="'+d+'" fill="none" stroke="'+sr.col+'" stroke-width="'+sr.w+'"'+(sr.dash?' stroke-dasharray="'+sr.dash+'"':'')+' stroke-linejoin="round"/>';
+  });
+  /* legend */
+  var lx=L+8, ly=T+14;
+  series.forEach(function(sr,i){
+    s+='<rect x="'+lx+'" y="'+(ly+i*16-8)+'" width="14" height="3" fill="'+sr.col+'"/>';
+    s+='<text x="'+(lx+20)+'" y="'+(ly+i*16-3)+'" fill="#5B6B7C" font-size="9" font-family="monospace">'+sr.lab+'</text>';
+  });
+  document.getElementById("decompsvg").innerHTML=s;
+  document.getElementById("decomp-note").textContent=note;
+}
+
+/* ---------- risk indicators ---------- */
+function riskPanel(){
+  var T=cst.Td/365, S=cst.S, KP=cst.KP, KC=cst.KC, B=cst.B, N=cst.N, v=cst.v;
+  var F=S*Math.exp((rdE()-rfE())*T);
+  var dKP=gkD(S,KP,rdE(),rfE(),v,T), dKC=gkD(S,KC,rdE(),rfE(),v,T);
+  var pCall=ncdf(dKC.d2);            /* P(ST > KC) */
+  var pPut=ncdf(-dKP.d2);            /* P(ST < KP) */
+  var pbb;
+  if(B>=KC-1e-9) pbb=0;
+  else if(B<KP-1e-9) pbb=1;
+  else { var dB=gkD(S,B,rdE(),rfE(),v,T); pbb=ncdf(dB.d2); }
+  var Eeff = KP*ncdf(-dKP.d2) + KC*ncdf(dKC.d2) + F*(ncdf(dKP.d1)-ncdf(dKC.d1));
+  var z=1.6449;
+  var ST95=F*Math.exp(-0.5*v*v*T + z*v*Math.sqrt(T));
+  var varU=Math.max(0,N*(ST95-F));
+  var eff95=Math.min(Math.max(ST95,KP),KC);
+  var varH=Math.max(0,N*(eff95-Eeff));
+  var he=varU>0?(1-varH/varU)*100:0;
+  document.getElementById("ri-worst").textContent=f4(KC);
+  document.getElementById("ri-best").textContent=f4(KP);
+  document.getElementById("ri-pc").textContent=(pCall*100).toFixed(1)+"%";
+  document.getElementById("ri-pp").textContent=(pPut*100).toFixed(1)+"%";
+  var bbe=document.getElementById("ri-bb");
+  bbe.textContent=(pbb*100).toFixed(1)+"%";
+  bbe.style.color=pbb>0.5?"var(--neg)":pbb>0.15?"var(--amber)":"var(--pos)";
+  document.getElementById("ri-ee").textContent=f4(Eeff);
+  document.getElementById("ri-vu").textContent=money(varU);
+  document.getElementById("ri-vh").textContent=money(varH);
+  document.getElementById("ri-he").textContent="hedge effectiveness "+he.toFixed(1)+"%";
+}
+
+/* ---------- scenario table ---------- */
+function scenarioTable(){
+  var KP=cst.KP,KC=cst.KC,B=cst.B,N=cst.N;
+  var mid=(KP+KC)/2;
+  var rows=[
+    ["Severe appreciation", KC*1.06],
+    ["Moderate appreciation", KC*1.02],
+    ["Upper strike", KC],
+    ["Mid-collar", mid],
+    ["Lower strike", KP],
+    ["Moderate depreciation", KP*0.98],
+    ["Severe depreciation", KP*0.94]
+  ];
+  /* nearest to ST */
+  var ni=0,nd=1e9;
+  rows.forEach(function(r,i){var d=Math.abs(r[1]-cst.ST);if(d<nd){nd=d;ni=i;}});
+  var h='<tr><th>SCENARIO</th><th>MATURITY SPOT</th><th>CALL</th><th>PUT</th><th>EFF RATE</th><th>UNHEDGED COST</th><th>HEDGED COST</th><th>HEDGE G/L</th><th>BUDGET VAR</th><th>MANAGEMENT ACTION</th></tr>';
+  rows.forEach(function(r,i){
+    var stx=r[1], z=czone(stx), eff=effRate(stx);
+    var callSt = z===2?'<span class="pill p-imp">EXERCISED</span>':'<span class="pill p-no">LAPSES</span>';
+    var putSt = z===0?'<span class="pill p-ex">EXERCISED</span>':'<span class="pill p-no">LAPSES</span>';
+    var gl=N*(stx-eff), bv=N*(B-eff);
+    var act;
+    if(z===2) act="Exercise the call, settle purchase at K_C. Confirm delivery instructions with the bank; record hedge gain.";
+    else if(z===1) act= (stx===KC||stx===KP) ? "Boundary case: no exercise value; buy at spot which equals the strike." : "Let both options lapse; buy at spot. Monitor rate vs budget.";
+    else act="Counterparty exercises the written put; purchase at K_P. Record opportunity cost vs spot as hedge loss.";
+    h+='<tr'+(i===ni?' class="cur"':'')+'>'+
+      '<td>'+r[0]+'</td>'+
+      '<td>'+f4(stx)+'</td>'+
+      '<td>'+callSt+'</td><td>'+putSt+'</td>'+
+      '<td style="color:var(--amber);font-weight:600">'+f4(eff)+'</td>'+
+      '<td>'+money(N*stx)+'</td>'+
+      '<td>'+money(N*eff)+'</td>'+
+      '<td style="color:'+(gl>0?"var(--pos)":gl<0?"var(--neg)":"var(--muted)")+'">'+(gl>=0?"+":"")+money(gl)+'</td>'+
+      '<td style="color:'+(bv>=0?"var(--pos)":"var(--neg)")+'">'+(bv>=0?"+":"")+money(bv)+'</td>'+
+      '<td class="act">'+act+'</td></tr>';
+  });
+  document.getElementById("sc-tbl").innerHTML=h;
+}
+
+/* ================= boot ================= */
+document.getElementById("t-date").textContent=new Date().toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}).toUpperCase();
+build(); update(); updateCollar();
+</script>
+</body>
+</html>
